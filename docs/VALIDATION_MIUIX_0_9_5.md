@@ -41,3 +41,13 @@ Device: Xiaomi 15 (24129PN74C), Android API 37, 2670 × 1200 landscape, physical
 - `git diff --check` passes.
 - A/B/L3/R3 dispatch, artwork storage/migration and the grid column limit are unchanged. No games were launched or reordered for validation.
 - API < 33 uses the documented opaque glass fallback and does not construct Miuix backdrops. This compatibility path has not been run on an older physical device.
+
+## v1.3.7 release packaging
+
+The UI verification above initially used 1.3.6 / 136. For the requested GitHub release, the application is bumped to **1.3.7 / 137**, so existing installations can recognize and accept an update. UI implementation is unchanged from the verified commit.
+
+- Built signed ARM64 and ARM32 release variants with one worker and a 1 GB JVM heap; release lint checks are enabled. Both APKs are non-debuggable, retain package `com.bond.md3elauncher`, minimum API 24 and target API 36, and contain only their designated native ABI.
+- Both certificates match the previously installed official APK: SHA-256 `5cfa24f9c6b674b42771579d862983b4914b674433805d322e4b8d527e9f8610`.
+- Release assets follow the updater's exact naming contract: `GameHub-v1.3.7-arm64.apk` and `GameHub-v1.3.7-arm32.apk`, accompanied by `SHA256SUMS.txt`. ARM32 runtime validation remains unavailable.
+- Final `assembleRelease testDebugUnitTest --tests com.bond.md3elauncher.system.ReleaseParserTest` completed successfully: all three update-parser tests passed, with no failures or skips.
+- The first offline run failed at `:app:lintVitalAnalyzeRelease` because `lint-gradle:32.2.0` was not cached. After downloading it, the first `:app:packageRelease` attempt failed without a specific cause; rerunning that task succeeded. Update-test compilation separately required downloading `org.json:json:20240303`. No lint checks or tests were disabled.

@@ -8,7 +8,7 @@ GameHub 是一款面向 Android 横屏设备的开源游戏启动器。它可以
 
 为手机、平板和安卓掌机打造一个用手柄也能轻松操作的游戏入口：选好平台、整理游戏、按下 `A` 开玩。
 
-当前正式版本：`v1.3.6`
+当前正式版本：`v1.3.7`
 
 Android 包名：`com.bond.md3elauncher`
 
@@ -18,8 +18,8 @@ Android 包名：`com.bond.md3elauncher`
 
 - [下载最新版 GameHub APK](https://github.com/GGBond-xxg/Games_Hub/releases/latest)
 - 系统要求：Android 7.0（API 24）或更高版本
-- `GameHub-v1.3.6-arm64.apk`：推荐，适用于绝大多数现代 Android 手机、平板和掌机。
-- `GameHub-v1.3.6-arm32.apk`：仅用于较旧的 32 位 ARM 设备。
+- `GameHub-v1.3.7-arm64.apk`：推荐，适用于绝大多数现代 Android 手机、平板和掌机。
+- `GameHub-v1.3.7-arm32.apk`：仅用于较旧的 32 位 ARM 设备。
 
 从早期 Debug 测试包升级到 `v1.0.0` 时，如果系统提示签名不一致，需要先卸载测试包再安装正式版。`v1.0.0` 之后使用同一发布签名，可直接覆盖升级。
 
@@ -34,6 +34,13 @@ Android 包名：`com.bond.md3elauncher`
 - 内置模拟器共享触控按键、实体手柄快捷键和存档菜单。
 - 5 个普通即时存档槽及 1 个快捷存档。
 - English、简体中文、繁體中文三语界面。
+
+### v1.3.7 更新
+
+- MIUIX 升级至 0.9.5-rc03，采用新版玻璃导航、弹窗、设置控件、字体和图标。
+- 修复 M3 日间输入文字与提示文字对比度，以及 MIUIX 弹窗多按钮重叠和快捷键文字偏淡问题。
+- 保留右侧预览、最多四列宫格和原有手柄操作；原签名覆盖安装，无需卸载。
+- 手机和平板逻辑宽度完成主题回归，详见 [MIUIX 验证报告](docs/VALIDATION_MIUIX_0_9_5.md)。
 
 ### v1.3.6 更新
 
