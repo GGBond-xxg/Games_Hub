@@ -15,7 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.SportsEsports
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -55,7 +54,7 @@ internal fun AppIcon(app: InstalledApp, size: Int) {
         if (imageBitmap != null) {
             Image(bitmap = imageBitmap, contentDescription = null, modifier = Modifier.fillMaxSize().padding(3.dp), contentScale = ContentScale.Fit)
         } else {
-            Icon(Icons.Rounded.Apps, contentDescription = null)
+            HubIcon(Icons.Rounded.Apps, contentDescription = null)
         }
     }
 }
@@ -76,7 +75,7 @@ internal fun AppPreviewImage(
         bitmap = bitmap,
         modifier = modifier,
         contentScale = contentScale,
-        fallback = { Icon(Icons.Rounded.Apps, contentDescription = null, modifier = Modifier.fillMaxSize().padding(12.dp)) }
+        fallback = { HubIcon(Icons.Rounded.Apps, contentDescription = null, modifier = Modifier.fillMaxSize().padding(12.dp)) }
     )
 }
 
@@ -95,7 +94,7 @@ internal fun GameCover(
         modifier = modifier,
         contentScale = contentScale,
         fallback = {
-            Icon(
+            HubIcon(
                 Icons.Rounded.SportsEsports,
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize().padding(26.dp),

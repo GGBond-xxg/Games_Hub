@@ -5,6 +5,9 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
@@ -39,6 +42,8 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
+import top.yukonga.miuix.kmp.blur.layerBackdrop as miuixLayerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop as rememberMiuixLayerBackdrop
 
 internal data class ThemePreferences(
     val style: ThemeStyle = ThemeStyle.M3, val glass: GlassSettings = GlassSettings(),
@@ -47,6 +52,8 @@ internal data class ThemePreferences(
 )
 internal val LocalThemePreferences = staticCompositionLocalOf { ThemePreferences() }
 internal val LocalGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
+internal val LocalMiuixBackdrop = staticCompositionLocalOf<top.yukonga.miuix.kmp.blur.Backdrop?> { null }
+internal val LocalMiuixDialogBackdrop = staticCompositionLocalOf<top.yukonga.miuix.kmp.blur.Backdrop?> { null }
 
 /** Record only the backdrop, never a subtree that draws itself. Dialog windows get their own source. */
 @Composable
@@ -65,6 +72,10 @@ internal fun StyleBackdrop(content: @Composable () -> Unit) {
     val paths = remember { List(3) { Path() } }
 
     val backdrop = rememberLayerBackdrop()
+    // Separate recordings prevent controls and overlay scrims sampling themselves.
+    val miuix = prefs.style == ThemeStyle.MIUIX
+    val miuixBackdrop = if (miuix && Build.VERSION.SDK_INT >= 33) rememberMiuixLayerBackdrop() else null
+    val dialogBackdrop = if (miuix && Build.VERSION.SDK_INT >= 33) rememberMiuixLayerBackdrop() else null
     val colors = MaterialTheme.colorScheme
     val waveBrushes = remember(colors) {
         val alpha = if (colors.background.luminance() < 0.5f) 0.25f else 0.30f
@@ -72,8 +83,13 @@ internal fun StyleBackdrop(content: @Composable () -> Unit) {
             Brush.verticalGradient(listOf(color.copy(alpha = alpha - index * 0.02f), Color.Transparent))
         }
     }
-    Box(Modifier.fillMaxSize()) {
-        if (styled) Canvas(Modifier.matchParentSize().layerBackdrop(backdrop)) {
+    // Keep one stable host across theme switches so remembered page state survives.
+    top.yukonga.miuix.kmp.basic.Scaffold(containerColor = colors.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)) { padding ->
+      Box(Modifier.fillMaxSize().padding(padding)
+          .then(if (miuix && dialogBackdrop != null) Modifier.miuixLayerBackdrop(dialogBackdrop) else Modifier)) {
+        if (styled) Canvas(Modifier.matchParentSize().layerBackdrop(backdrop)
+            .then(if (miuix && miuixBackdrop != null) Modifier.miuixLayerBackdrop(miuixBackdrop) else Modifier)) {
             drawRect(colors.background)
             // Independent three-wave geometry; only drawing observes animation state.
             paths.forEachIndexed { index, path ->
@@ -92,7 +108,10 @@ internal fun StyleBackdrop(content: @Composable () -> Unit) {
                 drawPath(path, waveBrushes[index])
             }
         }
-        CompositionLocalProvider(LocalGlassBackdrop provides if (glass) backdrop else null) { content() }
+        CompositionLocalProvider(LocalGlassBackdrop provides if (glass) backdrop else null,
+            LocalMiuixBackdrop provides if (miuix) miuixBackdrop else null,
+            LocalMiuixDialogBackdrop provides if (miuix) dialogBackdrop else null) { content() }
+      }
     }
 }
 
@@ -131,7 +150,13 @@ internal fun ThemeStyleSetting() {
                 label = { Text(I18n.t(context, "theme.${style.name.lowercase()}", style.name), maxLines = 1, overflow = TextOverflow.Ellipsis) })
         }
     }
-    if (prefs.style != ThemeStyle.M3) {
+    if (prefs.style == ThemeStyle.MIUIX) {
+        top.yukonga.miuix.kmp.preference.SwitchPreference(
+            modifier = Modifier.semantics { toggleableState = if (prefs.backgroundMotion) ToggleableState.On else ToggleableState.Off },
+            title = I18n.t(context, "theme.background_motion", "Flowing background"),
+            checked = prefs.backgroundMotion, onCheckedChange = prefs.setBackgroundMotion,
+            insideMargin = PaddingValues(vertical = 12.dp))
+    } else if (prefs.style != ThemeStyle.M3) {
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).toggleable(
             value = prefs.backgroundMotion, role = Role.Switch, onValueChange = prefs.setBackgroundMotion

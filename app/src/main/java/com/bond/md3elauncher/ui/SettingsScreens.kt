@@ -32,6 +32,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
@@ -48,7 +50,6 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
@@ -580,7 +581,7 @@ private fun PlatformManagerRows(
         ) {
             Spacer(Modifier.width(10.dp))
             Box(modifier = Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null)
+                HubIcon(icon, contentDescription = null)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -762,7 +763,7 @@ internal fun EmulatorManagerRows(
         ) {
             Spacer(Modifier.width(10.dp))
             Box(modifier = Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null)
+                HubIcon(icon, contentDescription = null)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -862,7 +863,7 @@ private fun PlatformPlaceholderRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(modifier = Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            HubIcon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -1062,6 +1063,18 @@ private fun OrderedPlatformRows(
 
 @Composable
 private fun SettingSection(title: String, content: @Composable () -> Unit) {
+    if (LocalThemePreferences.current.style == com.bond.md3elauncher.data.ThemeStyle.MIUIX) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, modifier = Modifier.padding(start = 16.dp),
+                style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.footnote1,
+                color = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            top.yukonga.miuix.kmp.basic.Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) { content() }
+            }
+        }
+        return
+    }
     Column(Modifier.fillMaxWidth()) {
         Text(title, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp),
             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
@@ -1207,7 +1220,7 @@ private fun PlatformSettingRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(modifier = Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null)
+            HubIcon(icon, contentDescription = null)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -1299,6 +1312,13 @@ private fun SafeMarginAdjustRow(
 
 @Composable
 private fun ToggleSettingRow(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    if (LocalThemePreferences.current.style == com.bond.md3elauncher.data.ThemeStyle.MIUIX) {
+        top.yukonga.miuix.kmp.preference.SwitchPreference(title = title, summary = subtitle,
+            modifier = Modifier.semantics { toggleableState = if (checked) androidx.compose.ui.state.ToggleableState.On else androidx.compose.ui.state.ToggleableState.Off },
+            checked = checked, onCheckedChange = onCheckedChange,
+            insideMargin = PaddingValues(horizontal = 8.dp, vertical = 12.dp))
+        return
+    }
     Row(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
@@ -1324,6 +1344,23 @@ private fun ActionSettingRow(
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
+    if (LocalThemePreferences.current.style == com.bond.md3elauncher.data.ThemeStyle.MIUIX) {
+        top.yukonga.miuix.kmp.basic.BasicComponent(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                .background(if (selected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent),
+            insideMargin = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
+            enabled = enabled,
+            endActions = {
+                HubFilledTonalButton(onClick = onClick, enabled = enabled) {
+                    Text(buttonText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }) {
+            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        return
+    }
     Row(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
             .background(if (selected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
@@ -1648,6 +1685,23 @@ internal fun SearchDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    if (LocalThemePreferences.current.style == com.bond.md3elauncher.data.ThemeStyle.MIUIX) {
+        HubAlertDialog(onDismissRequest = onDismiss,
+            title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            text = {
+                HubOutlinedTextField(value = query, onValueChange = onQueryChange,
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text(I18n.t(context, "settings.search.placeholder", "输入名称 / 包名"),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis) })
+            },
+            dismissButton = { HubTextButton(onClick = onClear) {
+                Text(I18n.t(context, "common.clear", "清空"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } },
+            confirmButton = { HubButton(onClick = onDismiss) {
+                Text(I18n.t(context, "common.done", "完成"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } })
+        return
+    }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         HubSurface(
             modifier = Modifier.fillMaxWidth(0.56f),
@@ -1725,7 +1779,7 @@ internal fun AppPickerPage(platform: PlatformConfig, apps: List<InstalledApp>, o
         }
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             HubIconButton(onClick = { showSearch = !showSearch }) {
-                Icon(if (showSearch) Icons.Rounded.Close else Icons.Rounded.Search, contentDescription = I18n.t(context, "settings.picker.search_action", "搜索模拟器"))
+                HubIcon(if (showSearch) Icons.Rounded.Close else Icons.Rounded.Search, contentDescription = I18n.t(context, "settings.picker.search_action", "搜索模拟器"))
             }
             HubFilterChip(selected = !showAll, onClick = { showAll = false }, label = { Text(I18n.t(context, "common.recommended", "推荐"), maxLines = 1, overflow = TextOverflow.Ellipsis) })
             HubFilterChip(selected = showAll, onClick = { showAll = true }, label = { Text(I18n.t(context, "common.all", "全部"), maxLines = 1, overflow = TextOverflow.Ellipsis) })
@@ -1744,7 +1798,7 @@ internal fun AppPickerPage(platform: PlatformConfig, apps: List<InstalledApp>, o
                 trailingIcon = {
                     if (query.isNotBlank()) {
                         HubIconButton(onClick = { query = "" }) {
-                            Icon(Icons.Rounded.Close, contentDescription = I18n.t(context, "common.clear", "清空"))
+                            HubIcon(Icons.Rounded.Close, contentDescription = I18n.t(context, "common.clear", "清空"))
                         }
                     }
                 }
@@ -1788,7 +1842,15 @@ private fun PickerAppCard(app: InstalledApp, recommended: Boolean, onClick: () -
             }
             if (recommended) {
                 Spacer(Modifier.width(8.dp))
-                AssistChip(onClick = {}, label = { Text(I18n.t(LocalContext.current, "common.recommended", "推荐"), maxLines = 1, overflow = TextOverflow.Ellipsis) })
+                if (LocalThemePreferences.current.style == com.bond.md3elauncher.data.ThemeStyle.MIUIX) {
+                    top.yukonga.miuix.kmp.basic.Badge(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
+                        Text(I18n.t(LocalContext.current, "common.recommended", "推荐"),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                } else AssistChip(onClick = {}, label = { Text(I18n.t(LocalContext.current, "common.recommended", "推荐"), maxLines = 1, overflow = TextOverflow.Ellipsis) })
             }
         }
     }

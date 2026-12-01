@@ -163,9 +163,24 @@ fun GameHubTheme(
                 tertiary = c.primary, onTertiary = c.onPrimary, tertiaryContainer = c.primaryContainer, onTertiaryContainer = c.onPrimaryContainer,
                 surfaceContainer = c.surfaceContainer, surfaceContainerHigh = c.surfaceContainerHigh,
                 surfaceContainerHighest = c.surfaceContainerHighest, outline = c.outline, outlineVariant = c.dividerLine,
-                error = c.error, onError = c.onError)
-            MaterialTheme(colorScheme = if (themeStyle == com.bond.md3elauncher.data.ThemeStyle.MIUIX) bridge else colorScheme) {
-                CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface) { StyleBackdrop(content) }
+                error = c.error, onError = c.onError, errorContainer = c.errorContainer, onErrorContainer = c.onErrorContainer,
+                inverseSurface = c.onSurface, inverseOnSurface = c.surface, inversePrimary = c.onPrimary,
+                scrim = c.windowDimming)
+            val text = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles
+            val miuixTypography = androidx.compose.material3.Typography(
+                displayLarge = text.title1, displayMedium = text.title1, displaySmall = text.title2,
+                headlineLarge = text.title1, headlineMedium = text.title2, headlineSmall = text.title3,
+                titleLarge = text.title3, titleMedium = text.headline1, titleSmall = text.headline2,
+                bodyLarge = text.main, bodyMedium = text.body1, bodySmall = text.body2,
+                labelLarge = text.button, labelMedium = text.footnote1, labelSmall = text.footnote2
+            )
+            MaterialTheme(colorScheme = if (themeStyle == com.bond.md3elauncher.data.ThemeStyle.MIUIX) bridge else colorScheme,
+                typography = if (themeStyle == com.bond.md3elauncher.data.ThemeStyle.MIUIX) miuixTypography else androidx.compose.material3.Typography()) {
+                val indication = if (themeStyle == com.bond.md3elauncher.data.ThemeStyle.MIUIX)
+                    remember(miuixDark) { top.yukonga.miuix.kmp.utils.MiuixIndication(color = if (miuixDark) Color.White else Color.Black) }
+                else androidx.compose.foundation.LocalIndication.current
+                CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface,
+                    androidx.compose.foundation.LocalIndication provides indication) { StyleBackdrop(content) }
             }
         }
     }

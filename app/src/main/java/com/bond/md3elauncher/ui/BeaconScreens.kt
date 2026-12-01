@@ -40,7 +40,6 @@ import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
@@ -776,7 +775,7 @@ private fun FavoriteRow(entry: FavoriteEntry, favorite: Boolean, selected: Boole
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(entry.title, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (selected) FontWeight.Black else FontWeight.Medium)
-            HubIconButton(onClick = onToggle, modifier = Modifier.focusProperties { canFocus = false }) { Icon(if (favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder, contentDescription = I18n.t(LocalContext.current, if (favorite) "launcher.bottom.unfavorite" else "launcher.bottom.favorite", "Favorite")) }
+            HubIconButton(onClick = onToggle, modifier = Modifier.focusProperties { canFocus = false }) { HubIcon(if (favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder, contentDescription = I18n.t(LocalContext.current, if (favorite) "launcher.bottom.unfavorite" else "launcher.bottom.favorite", "Favorite")) }
         }
     }
 }
@@ -823,7 +822,7 @@ private fun GameRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(itemTitle(itemOverrides, game.id, game.title), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (selected) FontWeight.Black else FontWeight.Medium)
-            HubIconButton(onClick = onToggleFavorite, modifier = Modifier.focusProperties { canFocus = false }) { Icon(if (favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder, contentDescription = I18n.t(LocalContext.current, "launcher.bottom.favorite", "收藏")) }
+            HubIconButton(onClick = onToggleFavorite, modifier = Modifier.focusProperties { canFocus = false }) { HubIcon(if (favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder, contentDescription = I18n.t(LocalContext.current, "launcher.bottom.favorite", "收藏")) }
         }
     }
 }
@@ -878,14 +877,14 @@ private fun AndroidAppRow(
             Text(itemTitle(itemOverrides, key, app.label), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (selected) FontWeight.Black else FontWeight.Medium)
             if (showFavoriteButton) {
                 HubIconButton(onClick = onToggleFavorite, modifier = Modifier.focusProperties { canFocus = false }) {
-                    Icon(
+                    HubIcon(
                         if (favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
                         contentDescription = I18n.t(LocalContext.current, "launcher.bottom.favorite", "收藏")
                     )
                 }
             } else {
                 HubIconButton(onClick = onToggleTag, modifier = Modifier.focusProperties { canFocus = false }) {
-                    Icon(
+                    HubIcon(
                         if (tagged) Icons.Rounded.SportsEsports else Icons.Outlined.SportsEsports,
                         contentDescription = I18n.t(LocalContext.current, "launcher.action.mark_as_game", "标记为游戏")
                     )
@@ -1010,7 +1009,7 @@ private fun FavoriteGridCard(
                 onClick = onToggle,
                 modifier = Modifier.size(34.dp).focusProperties { canFocus = false }
             ) {
-                Icon(
+                HubIcon(
                     if (favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
                     contentDescription = I18n.t(LocalContext.current, if (favorite) "launcher.bottom.unfavorite" else "launcher.bottom.favorite", "Favorite"),
                     modifier = Modifier.size(20.dp)
@@ -1050,7 +1049,7 @@ private fun GameGridCard(
                 onClick = onToggleFavorite,
                 modifier = Modifier.size(34.dp).focusProperties { canFocus = false }
             ) {
-                Icon(
+                HubIcon(
                     if (favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
                     contentDescription = I18n.t(LocalContext.current, "launcher.bottom.favorite", "收藏"),
                     modifier = Modifier.size(20.dp)
@@ -1098,7 +1097,7 @@ private fun AndroidAppGridCard(
                 onClick = if (showFavoriteButton) onToggleFavorite else onToggleTag,
                 modifier = Modifier.size(34.dp).focusProperties { canFocus = false }
             ) {
-                Icon(
+                HubIcon(
                     imageVector = if (showFavoriteButton) {
                         if (favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder
                     } else {

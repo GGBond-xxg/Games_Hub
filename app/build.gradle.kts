@@ -14,7 +14,7 @@ val releaseSigningProperties = Properties().apply {
 
 android {
     namespace = "com.bond.md3elauncher"
-    compileSdk { version = release(37) { minorApiLevel = 0 } }
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
         applicationId = "com.bond.md3elauncher"
@@ -70,6 +70,11 @@ android {
 dependencies {
     implementation(libs.backdrop)
     implementation(libs.miuix)
+    implementation(libs.miuix.glass)
+    implementation(libs.miuix.preference)
+    implementation(libs.miuix.icons.symbol)
+    // Align app and instrumentation runtime with the Compose version required by Miuix.
+    implementation(libs.androidx.concurrent.futures)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

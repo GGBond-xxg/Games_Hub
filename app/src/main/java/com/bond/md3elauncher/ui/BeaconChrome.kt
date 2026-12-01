@@ -28,7 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.ViewList
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.style.TextAlign
@@ -70,6 +70,20 @@ internal fun BeaconTopBar(
     onNext: () -> Unit
 ) {
     val context = LocalContext.current
+    if (LocalThemePreferences.current.style == com.bond.md3elauncher.data.ThemeStyle.MIUIX) {
+        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ShoulderKey(text = "L1", onClick = onPrevious)
+            top.yukonga.miuix.kmp.glass.GlassScrollableTabRow(
+                tabs = tabs.map { it.localizedLabel(context) },
+                selectedIndex = tabs.indexOf(selected).coerceAtLeast(0),
+                onSelect = { onSelect(tabs[it]) }, backdrop = LocalMiuixBackdrop.current,
+                modifier = Modifier.weight(1f))
+            StatusCluster(onNext = onNext)
+        }
+        return
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -148,6 +162,9 @@ private fun TopTabPill(label: String, selected: Boolean, width: Dp, onClick: () 
 @Composable
 private fun StatusCluster(onNext: () -> Unit) {
     val context = LocalContext.current
+    val miuix = LocalThemePreferences.current.style == com.bond.md3elauncher.data.ThemeStyle.MIUIX
+    val statusColor = if (miuix) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimary
+    val statusShape = RoundedCornerShape(if (miuix) 24.dp else 12.dp)
     var timeText by remember { mutableStateOf(currentTimeText()) }
     var batteryText by remember { mutableStateOf(batteryPercentText(context)) }
     var networkKind by remember { mutableStateOf(currentNetworkKind(context)) }
@@ -167,15 +184,17 @@ private fun StatusCluster(onNext: () -> Unit) {
     ) {
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .styleSurface(RoundedCornerShape(12.dp), MaterialTheme.colorScheme.primary)
+                .clip(statusShape)
+                .styleSurface(statusShape, if (miuix) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.primary)
                 .padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            Text(timeText, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onPrimary)
-            NetworkStatusIcon(kind = networkKind)
-            Text(batteryText, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onPrimary)
+            Text(timeText, fontWeight = if (miuix) FontWeight.Medium else FontWeight.Black, color = statusColor,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            NetworkStatusIcon(kind = networkKind, color = statusColor)
+            Text(batteryText, fontWeight = if (miuix) FontWeight.Medium else FontWeight.Black, color = statusColor,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         ShoulderKey(text = "R1", onClick = onNext)
     }
@@ -184,8 +203,7 @@ private fun StatusCluster(onNext: () -> Unit) {
 private enum class NetKind { WIFI, CELLULAR, NONE }
 
 @Composable
-private fun NetworkStatusIcon(kind: NetKind) {
-    val color = MaterialTheme.colorScheme.onPrimary
+private fun NetworkStatusIcon(kind: NetKind, color: androidx.compose.ui.graphics.Color) {
     Canvas(modifier = Modifier.size(18.dp)) {
         when (kind) {
             NetKind.WIFI -> {
@@ -232,6 +250,14 @@ private fun NetworkStatusIcon(kind: NetKind) {
 
 @Composable
 private fun ShoulderKey(text: String, onClick: () -> Unit) {
+    if (LocalThemePreferences.current.style == com.bond.md3elauncher.data.ThemeStyle.MIUIX) {
+        top.yukonga.miuix.kmp.glass.GlassIconButton(onClick = onClick,
+            backdrop = LocalMiuixBackdrop.current, size = 40.dp) {
+            Text(text, style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.footnote1,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        return
+    }
     Text(
         text,
         fontWeight = FontWeight.Black,
@@ -264,7 +290,7 @@ internal fun BeaconBottomBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(42.dp)
+            .height(if (LocalThemePreferences.current.style == com.bond.md3elauncher.data.ThemeStyle.MIUIX) 52.dp else 42.dp)
             .padding(horizontal = if (showBottomTexts) 20.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -320,7 +346,7 @@ internal fun BeaconBottomBar(
                 contentDescription = I18n.t(context, "launcher.layout.list", "列表"),
                 onClick = { layoutModeChange(LauncherLayoutMode.LIST) }
             ) {
-                Icon(Icons.Rounded.ViewList, contentDescription = null, modifier = Modifier.size(22.dp))
+                HubIcon(Icons.Rounded.ViewList, contentDescription = null, modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.width(5.dp))
             LayoutModeIconButton(
@@ -328,7 +354,7 @@ internal fun BeaconBottomBar(
                 contentDescription = I18n.t(context, "launcher.layout.grid", "宫格"),
                 onClick = { layoutModeChange(LauncherLayoutMode.GRID) }
             ) {
-                Icon(Icons.Rounded.GridView, contentDescription = null, modifier = Modifier.size(21.dp))
+                HubIcon(Icons.Rounded.GridView, contentDescription = null, modifier = Modifier.size(21.dp))
             }
             Spacer(Modifier.width(10.dp))
         }
@@ -364,6 +390,18 @@ private fun LayoutModeIconButton(
 ) {
     val shape = RoundedCornerShape(10.dp)
     val accessibilityLabel = contentDescription
+    if (LocalThemePreferences.current.style == com.bond.md3elauncher.data.ThemeStyle.MIUIX) {
+        top.yukonga.miuix.kmp.basic.IconButton(onClick = onClick,
+            modifier = Modifier.size(40.dp).semantics {
+                this.contentDescription = accessibilityLabel
+                this.selected = selected
+            }, backgroundColor = if (selected) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceContainer) {
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides
+                if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface) { icon() }
+        }
+        return
+    }
     val containerColor by animateColorAsState(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.primary
@@ -452,8 +490,11 @@ private fun BottomHint(key: String, text: String, onClick: (() -> Unit)?) {
 
 @Composable
 private fun KeyBubble(key: String, enabled: Boolean = true) {
-    val background = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
-    val foreground = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+    val miuix = LocalThemePreferences.current.style == com.bond.md3elauncher.data.ThemeStyle.MIUIX
+    val background = if (miuix) MaterialTheme.colorScheme.secondaryContainer
+        else if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+    val foreground = if (miuix && enabled) MaterialTheme.colorScheme.onSurface
+        else if (miuix || !enabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary
     Box(
         modifier = Modifier
             .size(34.dp)

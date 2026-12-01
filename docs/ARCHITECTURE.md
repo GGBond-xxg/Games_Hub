@@ -186,10 +186,17 @@ The additional external platforms are appended to default platform and tab sets 
 - `system/GameScraper.kt`: bounded HTTPS requests, sequential source fallback, image decoding and cancellation cleanup. `MainActivity` owns the lifecycle job and persists each completed game after checking the latest override.
 - `ui/GameInformation.kt`: preview metadata, manual editor and platform batch progress/actions.
 - `ui/ThemeStyle.kt`, `ui/StyleComponents.kt`: persisted M3/Glass/MIUIX selection and control adapters. Stable root composition preserves navigation when switching styles. Glass records a separate gradient backdrop, avoiding recursive recording; images and gameplay are content, not glass surfaces.
-- Backdrop 1.0.6 and MIUIX 0.9.4 are pinned. MIUIX requires compile SDK 37.0 and minimum API 24; target SDK remains 36. MIUIX follows system brightness, while M3/Glass keep their saved appearance settings.
+- Backdrop 1.0.6 and MIUIX 0.9.5-rc03 are pinned. MIUIX requires compile SDK 37.2 and minimum API 24; target SDK remains 36. MIUIX follows system brightness, while M3/Glass keep their saved appearance settings.
 
 ## Scraping and visual fixes (1.3.1)
 
 - `system/TheGamesDb.kt` shares manual/batch search, verified platform IDs, separate boxart/screenshot parsing and cached genre/developer/publisher dictionaries. Exact normalized title plus platform is required for batch updates; regional editions use a deterministic preference, ambiguous aliases are skipped. Credentials are supplied by the user and never included in errors or logs.
 - `ui/GlassSwitch.kt` renders one glass thumb over a recorded track and retains switch semantics. Glass buttons draw one material inside their hit target, and Glass surfaces suppress redundant Material borders/elevation.
 - `background_motion` is a persisted boolean, included in portable backup validation. Glass and MIUIX expose the switch; M3 stays static. The background is drawn separately from content, reads animation state only during drawing, and animates only while the lifecycle is resumed.
+
+## MIUIX 0.9.5-rc03 integration
+
+- `StyleComponents.kt` adapts shared actions to Miuix controls and glass confirmation dialogs; `StyleIndicators.kt` selects Miuix progress indicators and Symbol icons. Existing callbacks and controller routing remain in their original owners.
+- `Theme.kt` bridges Miuix colors, typography and interaction indication into shared content. `ThemeStyle.kt` owns one stable Scaffold popup host across theme changes; system insets remain owned by the launcher.
+- Glass navigation records only the background. Dialogs use a separate recording of page content, excluding the popup host and scrim to avoid feedback. Android versions below API 33 do not create Miuix backdrops and use the upstream opaque fallback; the manifest override is scoped to `miuix-blur`.
+- Settings use Miuix Card, BasicComponent and SwitchPreference; the launcher keeps its horizontal platform navigation, right preview and 1–4 grid columns.

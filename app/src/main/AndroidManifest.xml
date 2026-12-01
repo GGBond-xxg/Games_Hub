@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Miuix glass documents an opaque fallback below API 33. Backdrops are
+         created only on API 33+, preserving the launcher's Android 7 baseline. -->
+    <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur" />
+
     <!--
         Launcher/front-end app needs to list launchable apps and emulator apps.
         Broad visibility is intentional: custom emulator profiles can target packages

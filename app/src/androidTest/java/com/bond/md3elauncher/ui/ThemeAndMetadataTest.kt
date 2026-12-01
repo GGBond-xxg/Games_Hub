@@ -49,6 +49,40 @@ class ThemeAndMetadataTest(private val style: ThemeStyle) {
         compose.runOnIdle { assertEquals(GameMetadata(values[0], values[1], values[2], values[3]), saved) }
     }
 
+    @Test fun m3InputContrastFollowsLightDarkAndDynamicColors() {
+        org.junit.Assume.assumeTrue(style == ThemeStyle.M3)
+        var mode by mutableStateOf(ThemeMode.LIGHT)
+        var dynamic by mutableStateOf(false)
+        compose.setContent {
+            GameHubTheme(themeMode = mode, useDynamicColor = dynamic, themeStyle = style) {
+                Column {
+                    HubOutlinedTextField("Readable input 文字", {}, Modifier.fillMaxWidth().height(56.dp), singleLine = true)
+                    HubOutlinedTextField("", {}, Modifier.fillMaxWidth().height(56.dp), singleLine = true,
+                        placeholder = { Text("Readable placeholder 提示") })
+                }
+            }
+        }
+        for (useDynamic in listOf(false, true)) for (theme in listOf(ThemeMode.LIGHT, ThemeMode.DARK)) {
+            compose.runOnIdle { mode = theme; dynamic = useDynamic }
+            compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().indices.forEach { index ->
+                val bitmap = compose.onAllNodes(hasSetTextAction())[index].captureToImage().asAndroidBitmap()
+                try {
+                    val background = bitmap.getPixel(bitmap.width / 2, bitmap.height / 2)
+                    var readablePixels = 0
+                    // Exclude the outline and count actual text pixels against the field background.
+                    for (y in bitmap.height / 4 until bitmap.height * 3 / 4) {
+                        for (x in bitmap.width / 50 until bitmap.width / 3) {
+                            if (androidx.core.graphics.ColorUtils.calculateContrast(bitmap.getPixel(x, y), background) >= 4.5) readablePixels++
+                        }
+                    }
+                    assertTrue("Input $index must have readable text in $theme, dynamic=$useDynamic", readablePixels > 100)
+                    assertEquals(theme == ThemeMode.LIGHT, androidx.core.graphics.ColorUtils.calculateLuminance(background) > 0.5)
+                } finally { bitmap.recycle() }
+            }
+            screenshot("inputs-${theme.name.lowercase()}-$useDynamic")
+        }
+    }
+
     @Test fun batchConfirmationAndCancelKeepCallbacks() {
         var cancelled = false
         compose.setContent {
@@ -109,7 +143,8 @@ class ThemeAndMetadataTest(private val style: ThemeStyle) {
         compose.onNode(hasSetTextAction()).performTextReplacement("test-placeholder")
         val inputHeight = compose.onNode(hasSetTextAction()).fetchSemanticsNode().boundsInRoot.height
         val buttonHeight = compose.onNodeWithText(t("settings.input.save")).fetchSemanticsNode().boundsInRoot.height
-        assertEquals(inputHeight, buttonHeight, 2f)
+        // Native fields include slightly different decoration in their semantics bounds.
+        assertEquals(inputHeight, buttonHeight, 2f * compose.activity.resources.displayMetrics.density)
         compose.onNodeWithText(t("settings.input.save")).performClick()
         compose.runOnIdle { assertEquals("test-placeholder", saved) }
         compose.onNodeWithTag("toggle").performClick()

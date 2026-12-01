@@ -113,7 +113,7 @@ internal fun AboutAndBackupSettings(isScanning: Boolean) {
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
         title = { Text(translated("settings.backup.working"), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        text = { LinearProgressIndicator(Modifier.fillMaxWidth()) },
+        text = { HubLinearProgressIndicator(Modifier.fillMaxWidth()) },
         confirmButton = {}
     )
     if (showAbout) AboutDialog { showAbout = false }

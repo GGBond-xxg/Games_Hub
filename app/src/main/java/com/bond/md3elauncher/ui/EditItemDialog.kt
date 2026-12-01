@@ -42,10 +42,8 @@ import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -249,7 +247,7 @@ private fun EditInfoPage(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 HubIconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                    Icon(
+                    HubIcon(
                         Icons.Rounded.ArrowBack,
                         contentDescription = I18n.t(context, "common.back", "返回")
                     )
@@ -275,7 +273,7 @@ private fun EditInfoPage(
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                     shape = RoundedCornerShape(13.dp)
                 ) {
-                    Icon(
+                    HubIcon(
                         Icons.Rounded.Edit,
                         contentDescription = I18n.t(context, "edit.edit_display_name", "编辑显示名称"),
                         modifier = Modifier.size(17.dp)
@@ -568,7 +566,7 @@ private fun EditArtworkCard(
                     .height(28.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
+                HubIcon(
                     titleIcon,
                     contentDescription = null,
                     modifier = Modifier.size(19.dp),
@@ -592,7 +590,7 @@ private fun EditArtworkCard(
                 )
                 if (canRestore) {
                     HubIconButton(onClick = onRestore, modifier = Modifier.size(28.dp)) {
-                        Icon(
+                        HubIcon(
                             Icons.Rounded.Restore,
                             contentDescription = I18n.t(
                                 context,
@@ -627,7 +625,7 @@ private fun EditArtworkCard(
                         contentScale = contentScale
                     )
                 } else {
-                    Icon(
+                    HubIcon(
                         titleIcon,
                         contentDescription = null,
                         modifier = Modifier.size(44.dp),
@@ -665,7 +663,7 @@ private fun EditArtworkCard(
 private fun EditArtworkActionButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
     accessibilityLabel: String, onClick: () -> Unit, filled: Boolean, modifier: Modifier = Modifier) {
     val body: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
-        Icon(icon, contentDescription = accessibilityLabel, modifier = Modifier.size(18.dp))
+        HubIcon(icon, contentDescription = accessibilityLabel, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold)
     }
@@ -749,7 +747,7 @@ private fun CoverScrapePage(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            HubIconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, contentDescription = I18n.t(context, "common.back", "返回")) }
+            HubIconButton(onClick = onBack) { HubIcon(Icons.Rounded.ArrowBack, contentDescription = I18n.t(context, "common.back", "返回")) }
             Column(Modifier.weight(1f)) {
                 Text(
                     if (imageSlot == EditImageSlot.PREVIEW) {
@@ -844,7 +842,7 @@ internal fun ArtworkSearchBody(
             }
             when {
                 isLoading -> item(key = "loading", span = { GridItemSpan(maxLineSpan) }) {
-                    Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) { HubCircularProgressIndicator() }
                 }
                 else -> {
                     if (errorText != null || candidates.isEmpty()) item(key = "message", span = { GridItemSpan(maxLineSpan) }) {
@@ -957,9 +955,9 @@ private fun RemoteCandidateImage(url: String, modifier: Modifier) {
         if (bitmap != null) {
             Image(bitmap = bitmap!!, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
         } else if (loading) {
-            CircularProgressIndicator(modifier = Modifier.size(26.dp), strokeWidth = 2.dp)
+            HubCircularProgressIndicator(modifier = Modifier.size(26.dp), strokeWidth = 2.dp)
         } else {
-            Icon(Icons.Rounded.PhotoLibrary, contentDescription = I18n.t(LocalContext.current, "edit.download_cover_failed", "Image download failed"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            HubIcon(Icons.Rounded.PhotoLibrary, contentDescription = I18n.t(LocalContext.current, "edit.download_cover_failed", "Image download failed"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

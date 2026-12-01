@@ -25,11 +25,21 @@ import androidx.compose.ui.window.DialogProperties
 import com.bond.md3elauncher.data.ThemeStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+private val LocalMiuixDialogAction = staticCompositionLocalOf<Int?> { null }
+private val LocalMiuixDialogButtonModifier = staticCompositionLocalOf<Modifier> { Modifier }
+
 // Application adapters preserve existing callbacks and layout contracts while using each library's controls.
 @Composable
 internal fun HubSurface(modifier: Modifier = Modifier, shape: Shape = MaterialTheme.shapes.medium,
     color: Color = MaterialTheme.colorScheme.surface, contentColor: Color = contentColorFor(color),
     tonalElevation: Dp = 0.dp, shadowElevation: Dp = 0.dp, border: BorderStroke? = null, content: @Composable () -> Unit) {
+    if (LocalThemePreferences.current.style == ThemeStyle.MIUIX) {
+        top.yukonga.miuix.kmp.basic.Surface(modifier = modifier, shape = shape, color = color,
+            contentColor = contentColor) {
+            CompositionLocalProvider(LocalContentColor provides contentColor) { content() }
+        }
+        return
+    }
     val glass = LocalThemePreferences.current.style == ThemeStyle.GLASS
     Surface(if (glass) modifier.styleSurface(shape, color) else modifier, shape, if (glass) Color.Transparent else color,
         contentColor, if (glass) 0.dp else tonalElevation, if (glass) 0.dp else shadowElevation, if (glass) null else border, content)
@@ -41,8 +51,10 @@ internal fun HubCard(modifier: Modifier = Modifier, shape: Shape = CardDefaults.
     border: BorderStroke? = null, content: @Composable ColumnScope.() -> Unit) {
     when (LocalThemePreferences.current.style) {
         ThemeStyle.M3 -> Card(modifier, shape, colors, elevation, border, content)
-        ThemeStyle.MIUIX -> top.yukonga.miuix.kmp.basic.Card(modifier) {
-            CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurfaceContainer) { content() }
+        ThemeStyle.MIUIX -> top.yukonga.miuix.kmp.basic.Card(modifier,
+            colors = top.yukonga.miuix.kmp.basic.CardDefaults.defaultColors(
+                color = colors.containerColor, contentColor = colors.contentColor)) {
+            CompositionLocalProvider(LocalContentColor provides colors.contentColor) { content() }
         }
         ThemeStyle.GLASS -> HubSurface(modifier, shape, colors.containerColor, colors.contentColor, border = border) { Column(content = content) }
     }
@@ -81,6 +93,18 @@ internal fun HubOutlinedCard(onClick: () -> Unit, modifier: Modifier = Modifier,
 @Composable
 private fun StyledButton(onClick: () -> Unit, modifier: Modifier, enabled: Boolean, shape: Shape,
     colors: ButtonColors, contentPadding: PaddingValues, kind: Int, border: BorderStroke?, content: @Composable RowScope.() -> Unit) {
+    val dialogAction = LocalMiuixDialogAction.current
+    if (LocalThemePreferences.current.style == ThemeStyle.MIUIX && dialogAction != null) {
+        top.yukonga.miuix.kmp.glass.GlassDialogButton(onClick = onClick,
+            modifier = modifier.then(LocalMiuixDialogButtonModifier.current), enabled = enabled,
+            role = if (dialogAction == 0) top.yukonga.miuix.kmp.glass.GlassDialogButtonRole.Primary
+                else top.yukonga.miuix.kmp.glass.GlassDialogButtonRole.Normal) {
+            CompositionLocalProvider(LocalContentColor provides top.yukonga.miuix.kmp.theme.LocalContentColor.current) {
+                ProvideTextStyle(MiuixTheme.textStyles.button) { content() }
+            }
+        }
+        return
+    }
     when (LocalThemePreferences.current.style) {
         ThemeStyle.MIUIX -> top.yukonga.miuix.kmp.basic.Button(onClick, modifier, enabled,
             colors = when (kind) {
@@ -89,8 +113,10 @@ private fun StyledButton(onClick: () -> Unit, modifier: Modifier, enabled: Boole
                     contentColor = MiuixTheme.colorScheme.primary)
                 else -> top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColors()
             },
-            insideMargin = contentPadding, minHeight = 48.dp) {
-            CompositionLocalProvider(LocalContentColor provides top.yukonga.miuix.kmp.theme.LocalContentColor.current) { content() }
+            insideMargin = contentPadding) {
+            CompositionLocalProvider(LocalContentColor provides top.yukonga.miuix.kmp.theme.LocalContentColor.current) {
+                ProvideTextStyle(MiuixTheme.textStyles.button) { content() }
+            }
         }
         ThemeStyle.GLASS -> {
             val foreground = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
@@ -139,7 +165,8 @@ internal fun HubTextButton(onClick: () -> Unit, modifier: Modifier = Modifier, e
 @Composable
 internal fun HubIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f)) {
-        if (LocalThemePreferences.current.style == ThemeStyle.MIUIX) top.yukonga.miuix.kmp.basic.IconButton(onClick, modifier, enabled, content = content)
+        if (LocalThemePreferences.current.style == ThemeStyle.MIUIX) top.yukonga.miuix.kmp.basic.IconButton(
+            onClick = onClick, modifier = modifier, enabled = enabled, content = content)
         else IconButton(onClick, modifier, enabled, content = content)
     }
 }
@@ -168,7 +195,7 @@ internal fun HubFilterChip(selected: Boolean, onClick: () -> Unit, label: @Compo
 
 @Composable
 internal fun HubOutlinedTextField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier,
-    enabled: Boolean = true, readOnly: Boolean = false, textStyle: TextStyle = LocalTextStyle.current,
+    enabled: Boolean = true, readOnly: Boolean = false, textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
     label: (@Composable () -> Unit)? = null, placeholder: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null, singleLine: Boolean = false, minLines: Int = 1,
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE, visualTransformation: VisualTransformation = VisualTransformation.None,
@@ -212,6 +239,26 @@ internal fun HubAlertDialog(onDismissRequest: () -> Unit, confirmButton: @Compos
     if (style == ThemeStyle.M3) {
         AlertDialog(onDismissRequest, confirmButton, modifier, dismissButton, icon, title, scrollableText, properties = properties); return
     }
+    if (style == ThemeStyle.MIUIX && properties.dismissOnBackPress && properties.dismissOnClickOutside) {
+        top.yukonga.miuix.kmp.glass.GlassDialog(show = true, onDismissRequest = onDismissRequest,
+            backdrop = LocalMiuixDialogBackdrop.current, modifier = modifier,
+            largeScreen = true, maxWidth = 640.dp) {
+            Column(Modifier.heightIn(max = 440.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                icon?.invoke()
+                ProvideTextStyle(MiuixTheme.textStyles.title3) { title?.invoke() }
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { text?.invoke() }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // A slot may emit multiple actions (for example Retry and GitHub).
+                    // Give each native button its own equal-width place in the row.
+                    CompositionLocalProvider(LocalMiuixDialogButtonModifier provides Modifier.weight(1f)) {
+                        CompositionLocalProvider(LocalMiuixDialogAction provides 1) { dismissButton?.invoke() }
+                        CompositionLocalProvider(LocalMiuixDialogAction provides 0) { confirmButton() }
+                    }
+                }
+            }
+        }
+        return
+    }
     val body: @Composable () -> Unit = {
         Column(Modifier.heightIn(max = 480.dp).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             icon?.invoke()
@@ -222,9 +269,7 @@ internal fun HubAlertDialog(onDismissRequest: () -> Unit, confirmButton: @Compos
             }
         }
     }
-    if (style == ThemeStyle.MIUIX) top.yukonga.miuix.kmp.window.WindowDialog(show = true,
-        onDismissRequest = if (properties.dismissOnBackPress || properties.dismissOnClickOutside) onDismissRequest else null, modifier = modifier, content = body)
-    else Dialog(onDismissRequest, properties = DialogProperties(dismissOnBackPress = properties.dismissOnBackPress, dismissOnClickOutside = properties.dismissOnClickOutside, usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest, properties = DialogProperties(dismissOnBackPress = properties.dismissOnBackPress, dismissOnClickOutside = properties.dismissOnClickOutside, usePlatformDefaultWidth = false)) {
         HubSurface(modifier.widthIn(max = 640.dp).fillMaxWidth(0.94f).heightIn(max = 480.dp), shape = RoundedCornerShape(28.dp), content = body)
     }
 }

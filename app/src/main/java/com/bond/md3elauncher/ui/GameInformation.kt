@@ -79,7 +79,7 @@ internal fun BatchScrapePanel(platform: PlatformConfig, state: BatchScrapeState,
                     "done" to state.completed, "total" to state.total, "updated" to state.updated, "missing" to state.unmatched, "failed" to state.failed),
                     style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (state.running) {
-                    LinearProgressIndicator(progress = { if (state.total == 0) 0f else state.completed.toFloat() / state.total }, modifier = Modifier.fillMaxWidth())
+                    HubLinearProgressIndicator(progress = { if (state.total == 0) 0f else state.completed.toFloat() / state.total }, modifier = Modifier.fillMaxWidth())
                     Text(state.currentTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }

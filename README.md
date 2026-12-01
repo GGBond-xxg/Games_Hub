@@ -194,7 +194,7 @@ ScreenScraper 需要你自己的开发者 ID 和开发者密码，普通用户�
 环境要求：
 
 - JDK 17+
-- Android SDK 37.0（compileSdk），targetSdk 保持 36
+- Android SDK 37.2（compileSdk），targetSdk 保持 36
 - Windows、Linux 或 macOS
 
 Debug 构建：

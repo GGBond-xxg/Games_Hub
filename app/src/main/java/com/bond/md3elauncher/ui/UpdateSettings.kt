@@ -77,8 +77,8 @@ private fun UpdateDialog(checkForUpdate: (suspend () -> ReleaseInfo)?, onDismiss
         text = {
             Column {
                 when {
-                    checking -> { Text(label("update.checking")); LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                    downloading -> { Text(label("update.downloading") + " $progress%"); LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth()) }
+                    checking -> { Text(label("update.checking")); HubLinearProgressIndicator(Modifier.fillMaxWidth()) }
+                    downloading -> { Text(label("update.downloading") + " $progress%"); HubLinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth()) }
                     error != null -> Text(label(error!!))
                     newer -> {
                         Text(label("update.available") + " ${release!!.version}")
