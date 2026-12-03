@@ -80,6 +80,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -91,6 +92,7 @@ import com.bond.md3elauncher.data.ScraperSettings
 import com.bond.md3elauncher.data.SafeMarginSettings
 import com.bond.md3elauncher.data.ThemeColor
 import com.bond.md3elauncher.data.ThemeMode
+import com.bond.md3elauncher.data.ThemeStyle
 import com.bond.md3elauncher.emulator.ControllerShortcutAction
 import com.bond.md3elauncher.emulator.ControllerShortcutSettings
 import com.bond.md3elauncher.emulator.InternalEmulators
@@ -161,7 +163,7 @@ internal fun SettingsBeaconScreen(
                     ) {
                         Text(I18n.t(context, "settings.title.emulator", "模拟器"), fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.weight(1f))
-                        HubFilledTonalButton(onClick = { showEmulatorManager = false }, modifier = Modifier.height(34.dp)) {
+                        HubFilledTonalButton(onClick = { showEmulatorManager = false }, modifier = Modifier.settingsActionHeight(34.dp)) {
                             Text(I18n.t(context, "common.back", "返回"), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -613,14 +615,14 @@ private fun PlatformManagerRows(
                     enabled = index < groups.lastIndex
                 ) { Text(I18n.t(context, "common.move_down", "下移"), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             } else {
-                HubFilledTonalButton(onClick = openAction, modifier = Modifier.height(36.dp)) { Text(actionText, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                HubFilledTonalButton(onClick = openAction, modifier = Modifier.settingsActionHeight(36.dp)) { Text(actionText, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         }
         Spacer(Modifier.height(8.dp))
     }
     if (sorting) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End)) {
-            HubFilledTonalButton(onClick = { sorting = false }, modifier = Modifier.height(34.dp)) { Text(I18n.t(context, "common.done_sorting", "完成排序"), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            HubFilledTonalButton(onClick = { sorting = false }, modifier = Modifier.settingsActionHeight(34.dp)) { Text(I18n.t(context, "common.done_sorting", "完成排序"), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
 }
@@ -795,7 +797,7 @@ internal fun EmulatorManagerRows(
                     enabled = index < order.lastIndex
                 ) { Text(I18n.t(context, "common.move_down", "下移"), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             } else {
-                HubFilledTonalButton(onClick = openAction, modifier = Modifier.height(36.dp)) { Text(I18n.t(context, "common.config", "配置"), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                HubFilledTonalButton(onClick = openAction, modifier = Modifier.settingsActionHeight(36.dp)) { Text(I18n.t(context, "common.config", "配置"), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -842,7 +844,7 @@ internal fun EmulatorManagerRows(
     if (sorting) {
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End)) {
-            HubFilledTonalButton(onClick = { sorting = false }, modifier = Modifier.height(34.dp)) { Text(I18n.t(context, "common.done_sorting", "完成排序"), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            HubFilledTonalButton(onClick = { sorting = false }, modifier = Modifier.settingsActionHeight(34.dp)) { Text(I18n.t(context, "common.done_sorting", "完成排序"), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
 }
@@ -870,7 +872,7 @@ private fun PlatformPlaceholderRow(
             Text(title, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface)
             Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        HubFilledTonalButton(onClick = {}, enabled = false, modifier = Modifier.height(36.dp)) { Text(actionText, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        HubFilledTonalButton(onClick = {}, enabled = false, modifier = Modifier.settingsActionHeight(36.dp)) { Text(actionText, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 }
 
@@ -942,7 +944,7 @@ private fun TabOrderEditor(
     }
     if (sorting) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End)) {
-            HubFilledTonalButton(onClick = { sorting = false }, modifier = Modifier.height(34.dp)) { Text(I18n.t(context, "common.done_sorting", "完成排序"), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            HubFilledTonalButton(onClick = { sorting = false }, modifier = Modifier.settingsActionHeight(34.dp)) { Text(I18n.t(context, "common.done_sorting", "完成排序"), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
 }
@@ -1227,7 +1229,7 @@ private fun PlatformSettingRow(
             Text(title, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(subtitle, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        HubFilledTonalButton(onClick = onClick, modifier = Modifier.height(36.dp)) { Text(actionText, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        HubFilledTonalButton(onClick = onClick, modifier = Modifier.settingsActionHeight(36.dp)) { Text(actionText, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 }
 
@@ -1672,7 +1674,7 @@ private fun PlatformConfigRow(
             Text(title, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface)
             Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        HubFilledTonalButton(onClick = onClick, enabled = enabled, modifier = Modifier.height(36.dp)) { Text(actionText, maxLines = 1) }
+        HubFilledTonalButton(onClick = onClick, enabled = enabled, modifier = Modifier.settingsActionHeight(36.dp)) { Text(actionText, maxLines = 1) }
     }
 }
 
@@ -2022,3 +2024,10 @@ private fun looksLikeRomDownloader(text: String): Boolean = listOf(
     "psp games download",
     "gba games download"
 ).any { it in text }
+
+// Miuix uses a taller button text style than M3. A fixed compact height clips
+// descenders after padding; let its native button grow with the font instead.
+@Composable
+private fun Modifier.settingsActionHeight(height: Dp): Modifier =
+    if (LocalThemePreferences.current.style == ThemeStyle.MIUIX) heightIn(min = height)
+    else height(height)

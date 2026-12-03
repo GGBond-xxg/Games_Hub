@@ -151,6 +151,12 @@ still uses quick-save, restart and quick-load.
 
 Libretro core libraries are stored under ABI-specific directories in `app/src/main/jniLibs/`. Packaging keeps debug symbols and uses legacy JNI packaging because stripping or repackaging may break cores.
 
+Release builds enable R8 code optimization and resource shrinking. `app/proguard-rules.pro`
+preserves LibretroDroid's JNI-facing classes and members: version 0.13.2 has an empty
+consumer rules file, while its native library looks up Java names dynamically. Keep
+the native libraries and extracted-library packaging intact. See
+`docs/VALIDATION_STORAGE_OPTIMIZATION.md` for measured APK and installed sizes.
+
 ## Persistence cautions
 
 Avoid changing persisted keys, platform IDs, internal emulator markers or `applicationId` casually. Migrations should preserve:
