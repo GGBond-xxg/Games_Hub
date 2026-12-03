@@ -200,13 +200,19 @@ private fun MiuixTopTabPill(label: String, selected: Boolean, icon: ImageVector?
 private fun TopTabPill(label: String, selected: Boolean, width: Dp, icon: ImageVector? = null, onClick: () -> Unit) {
     val shape = if (icon != null) CircleShape else RoundedCornerShape(12.dp)
     val colors = MaterialTheme.colorScheme
+    val glass = LocalThemePreferences.current.style == ThemeStyle.GLASS
     val containerColor by animateColorAsState(
         targetValue = if (selected) colors.primaryContainer else colors.surfaceVariant.copy(alpha = 0.22f),
         animationSpec = tween(durationMillis = 180),
         label = "top-tab-container"
     )
     val borderColor by animateColorAsState(
-        targetValue = if (selected) colors.primaryContainer else colors.outline.copy(alpha = 0.70f),
+        targetValue = when {
+            glass && selected -> colors.primary.copy(alpha = 0.80f)
+            glass -> colors.outline.copy(alpha = 0.70f)
+            selected -> colors.primaryContainer
+            else -> colors.outline.copy(alpha = 0.70f)
+        },
         animationSpec = tween(durationMillis = 180),
         label = "top-tab-border"
     )
@@ -221,7 +227,7 @@ private fun TopTabPill(label: String, selected: Boolean, width: Dp, icon: ImageV
             .height(34.dp)
             .clip(shape)
             .styleSurface(shape, containerColor)
-            .then(if (LocalThemePreferences.current.style == com.bond.md3elauncher.data.ThemeStyle.GLASS) Modifier else Modifier.border(1.dp, borderColor, shape))
+            .border(if (glass) 1.25.dp else 1.dp, borderColor, shape)
             .semantics { if (icon != null) contentDescription = label }
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(horizontal = if (width <= 40.dp) 0.dp else 2.dp),
