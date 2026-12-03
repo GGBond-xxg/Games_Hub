@@ -7,6 +7,7 @@ import android.net.NetworkCapabilities
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
@@ -23,11 +24,16 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.ViewList
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,6 +52,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
@@ -56,6 +66,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import com.bond.md3elauncher.data.LauncherLayoutMode
+import com.bond.md3elauncher.data.ThemeStyle
+import com.bond.md3elauncher.R
+import top.yukonga.miuix.kmp.glass.GlassTabRowDefaults
+import top.yukonga.miuix.kmp.glass.glassPanel
 import com.bond.md3elauncher.i18n.I18n
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -74,12 +88,22 @@ internal fun BeaconTopBar(
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ShoulderKey(text = "L1", onClick = onPrevious)
-            top.yukonga.miuix.kmp.glass.GlassScrollableTabRow(
-                tabs = tabs.map { it.localizedLabel(context) },
-                selectedIndex = tabs.indexOf(selected).coerceAtLeast(0),
-                onSelect = { onSelect(tabs[it]) }, backdrop = LocalMiuixBackdrop.current,
-                modifier = Modifier.weight(1f))
+            BrandPreviousButton(40.dp, onClick = onPrevious)
+            // The stock text-only tab row cannot host the circular favorites icon.
+            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(vertical = 8.dp).selectableGroup(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(GlassTabRowDefaults.TabGap)) {
+                tabs.forEach { tab ->
+                    if (tab == BeaconTab.NOW) {
+                        MiuixTopTabPill(
+                            I18n.t(context, "launcher.center.favorites", "收藏"),
+                            selected == tab, icon = Icons.Rounded.Star
+                        ) { onSelect(tab) }
+                    } else {
+                        MiuixTopTabPill(tab.localizedLabel(context), selected == tab) { onSelect(tab) }
+                    }
+                }
+            }
             StatusCluster(onNext = onNext)
         }
         return
@@ -92,7 +116,7 @@ internal fun BeaconTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        ShoulderKey(text = "L1", onClick = onPrevious)
+        BrandPreviousButton(34.dp, onClick = onPrevious)
 
         Row(
             modifier = Modifier
@@ -102,11 +126,17 @@ internal fun BeaconTopBar(
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             tabs.forEach { tab ->
+                if (tab == BeaconTab.NOW) {
+                    TopTabPill(
+                        I18n.t(context, "launcher.center.favorites", "收藏"),
+                        selected == tab, width = 34.dp, icon = Icons.Rounded.Star
+                    ) { onSelect(tab) }
+                    return@forEach
+                }
                 TopTabPill(
                     label = tab.localizedLabel(context),
                     selected = selected == tab,
                     width = when (tab) {
-                        BeaconTab.NOW -> 34.dp
                         BeaconTab.RECENT -> 96.dp
                         else -> 68.dp
                     },
@@ -120,8 +150,55 @@ internal fun BeaconTopBar(
 }
 
 @Composable
-private fun TopTabPill(label: String, selected: Boolean, width: Dp, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(12.dp)
+private fun BrandPreviousButton(size: Dp, onClick: () -> Unit) {
+    val m3 = LocalThemePreferences.current.style == ThemeStyle.M3
+    val description = I18n.t(LocalContext.current, "launcher.navigation.previous_tab", "上一个分类（L1）")
+    Image(
+        painter = painterResource(if (m3) R.drawable.ic_gamehub_brand_monochrome else R.drawable.ic_gamehub_brand),
+        contentDescription = description,
+        colorFilter = if (m3) ColorFilter.tint(MaterialTheme.colorScheme.primary) else null,
+        modifier = Modifier.size(size)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(size / 16)
+    )
+}
+
+@Composable
+private fun MiuixTopTabPill(label: String, selected: Boolean, icon: ImageVector? = null, onClick: () -> Unit) {
+    val colors = GlassTabRowDefaults.primaryColors()
+    val shape = GlassTabRowDefaults.shape()
+    val container by animateColorAsState(
+        if (selected) colors.selectedContainerColor else colors.restingContainerColor,
+        label = "miuix-tab-container")
+    val foreground by animateColorAsState(
+        if (selected) colors.selectedContentColor else colors.contentColor,
+        label = "miuix-tab-content")
+    Box(
+        modifier = (if (icon != null) Modifier.size(GlassTabRowDefaults.Height)
+            else Modifier.height(GlassTabRowDefaults.Height).widthIn(min = GlassTabRowDefaults.MinTabWidth))
+            .glassPanel(backdrop = LocalMiuixBackdrop.current, shape = shape,
+                material = GlassTabRowDefaults.material(), stroke = GlassTabRowDefaults.stroke(),
+                shadow = top.yukonga.miuix.kmp.material.GlassShadows.Float, shading = false)
+            .clip(shape).background(container)
+            .semantics { if (icon != null) contentDescription = label }
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .then(if (icon != null) Modifier else Modifier.padding(
+                horizontal = GlassTabRowDefaults.TabPaddingHorizontal, vertical = GlassTabRowDefaults.TabPaddingVertical)),
+        contentAlignment = Alignment.Center
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = foreground, modifier = Modifier.size(22.dp))
+        } else {
+            Text(label, color = foreground, style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.button,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun TopTabPill(label: String, selected: Boolean, width: Dp, icon: ImageVector? = null, onClick: () -> Unit) {
+    val shape = if (icon != null) CircleShape else RoundedCornerShape(12.dp)
     val colors = MaterialTheme.colorScheme
     val containerColor by animateColorAsState(
         targetValue = if (selected) colors.primaryContainer else colors.surfaceVariant.copy(alpha = 0.22f),
@@ -145,11 +222,14 @@ private fun TopTabPill(label: String, selected: Boolean, width: Dp, onClick: () 
             .clip(shape)
             .styleSurface(shape, containerColor)
             .then(if (LocalThemePreferences.current.style == com.bond.md3elauncher.data.ThemeStyle.GLASS) Modifier else Modifier.border(1.dp, borderColor, shape))
-            .clickable(onClick = onClick)
+            .semantics { if (icon != null) contentDescription = label }
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(horizontal = if (width <= 40.dp) 0.dp else 2.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(20.dp))
+        } else Text(
             label,
             fontWeight = if (selected) FontWeight.Black else FontWeight.Bold,
             color = contentColor,

@@ -8,7 +8,7 @@ GameHub 是一款面向 Android 横屏设备的开源游戏启动器。它可以
 
 为手机、平板和安卓掌机打造一个用手柄也能轻松操作的游戏入口：选好平台、整理游戏、按下 `A` 开玩。
 
-当前正式版本：`v1.3.7`
+当前正式版本：`v1.3.8`
 
 Android 包名：`com.bond.md3elauncher`
 
@@ -18,8 +18,8 @@ Android 包名：`com.bond.md3elauncher`
 
 - [下载最新版 GameHub APK](https://github.com/GGBond-xxg/Games_Hub/releases/latest)
 - 系统要求：Android 7.0（API 24）或更高版本
-- `GameHub-v1.3.7-arm64.apk`：推荐，适用于绝大多数现代 Android 手机、平板和掌机。
-- `GameHub-v1.3.7-arm32.apk`：仅用于较旧的 32 位 ARM 设备。
+- `GameHub-v1.3.8-arm64.apk`：推荐，适用于绝大多数现代 Android 手机、平板和掌机。
+- `GameHub-v1.3.8-arm32.apk`：仅用于较旧的 32 位 ARM 设备。
 
 从早期 Debug 测试包升级到 `v1.0.0` 时，如果系统提示签名不一致，需要先卸载测试包再安装正式版。`v1.0.0` 之后使用同一发布签名，可直接覆盖升级。
 
@@ -34,6 +34,13 @@ Android 包名：`com.bond.md3elauncher`
 - 内置模拟器共享触控按键、实体手柄快捷键和存档菜单。
 - 5 个普通即时存档槽及 1 个快捷存档。
 - English、简体中文、繁體中文三语界面。
+
+### v1.3.8 更新
+
+- 换用白底四色渐变圆形图标，支持相同轮廓的 Android 主题单色图标，保留玻璃版素材备用。
+- 顶部左侧图标替代 L1 按钮，点击切换到上一个分类；收藏独立显示为圆形星标按钮。
+- 调整图标大小与留白，修复方形点按反馈，适配 M3、Glass 和 MIUIX 的明暗主题。
+- 沿用原发布签名，可直接覆盖更新并保留数据。详见 [1.3.8 验证报告](docs/VALIDATION_1_3_8.md)。
 
 ### v1.3.7 更新
 

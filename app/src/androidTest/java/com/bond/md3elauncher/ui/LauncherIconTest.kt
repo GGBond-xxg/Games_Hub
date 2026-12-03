@@ -28,11 +28,13 @@ class LauncherIconTest {
                     assertEquals(0, Color.alpha(bitmap.getPixel(0, y)))
                     assertEquals(0, Color.alpha(bitmap.getPixel(bitmap.width - 1, y)))
                 }
-                // Verify the original red/white artwork remains visible, not an empty icon.
+                // The four-color mark remains visible inside the white circular tile.
                 val top = bitmap.getPixel(bitmap.width / 2, bitmap.height / 4)
                 assertEquals(255, Color.alpha(top))
                 assertTrue(Color.red(top) > 200 && Color.green(top) < 80)
-                assertEquals(Color.WHITE, bitmap.getPixel(bitmap.width / 2, bitmap.height * 3 / 4))
+                val bottom = bitmap.getPixel(bitmap.width / 2, bitmap.height * 3 / 4)
+                assertEquals(255, Color.alpha(bottom))
+                assertTrue(Color.green(bottom) > Color.red(bottom))
             } finally {
                 bitmap.recycle()
             }
