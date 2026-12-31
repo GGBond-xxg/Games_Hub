@@ -657,5 +657,6 @@
   "space.hidden.add_apps": "添加应用",
   "space.hidden.add": "隐藏",
   "space.hidden.remove": "恢复",
-  "space.hidden.exit": "返回主空间"
+  "space.hidden.exit": "返回主空间",
+  "space.hidden.games": "隐藏游戏"
 }

@@ -61,10 +61,12 @@ internal fun AndroidGameDetectionAction(
     fun t(key: String) = I18n.t(context, key, key)
 
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(if (LocalThemePreferences.current.style == ThemeStyle.MIUIX) 20.dp else 12.dp)
+    val miuix = LocalThemePreferences.current.style == ThemeStyle.MIUIX
+    val shape = RoundedCornerShape(if (miuix) 20.dp else 12.dp)
+    val foreground = if (miuix) colors.onPrimary else colors.primary
     Box(
-        Modifier.size(34.dp).clip(shape)
-            .styleSurface(shape, colors.primaryContainer)
+        Modifier.size(launcherHeaderIconSize()).clip(shape)
+            .styleSurface(shape, if (miuix) colors.primary else colors.primaryContainer)
             .border(1.dp, colors.primary.copy(alpha = 0.45f), shape)
             .semantics {
                 contentDescription = t("android.detect.action")
@@ -91,9 +93,10 @@ internal fun AndroidGameDetectionAction(
         contentAlignment = Alignment.Center
     ) {
         if (scanning) {
-            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = colors.primary)
+            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = foreground)
         } else {
-            Icon(Icons.Rounded.ManageSearch, contentDescription = null, modifier = Modifier.size(20.dp), tint = colors.primary)
+            Icon(Icons.Rounded.ManageSearch, contentDescription = null,
+                modifier = Modifier.size(if (miuix) 24.dp else 20.dp), tint = foreground)
         }
     }
     candidates?.let { apps ->

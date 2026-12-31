@@ -131,7 +131,11 @@ and pending icon-detection jobs on a space switch.
 `ui/SpaceSwitchSequence.kt` counts five completed Logo/L1 activations with monotonic gaps of at
 most 1,000 ms in the main space. Single main-space activations retain previous-tab navigation.
 The hidden-space Logo/L1 handler is a no-op; its top Back action clears the sequence and returns
-directly to the main space. The hidden header omits platform tabs and the space label, groups
+directly to the main space when viewing its library. On settings, management and editing pages,
+that same icon becomes Hidden games and selects ANDROID through the shared tab reset routine.
+Hidden libraries omit favorite actions; R1 cycles Android and Recent only. Original main-space
+favorite data remains intact. MIUIX header icon sizes share GlassTabRowDefaults.Height.
+The hidden header omits platform tabs and the space label, groups
 Logo, circular Back and add icons on the left, and keeps status and R1 on the right. Activity-level L1 routing works
 without a focused Compose child and consumes hold repeats without counting them. Controller
 binding and text-entry handlers retain priority. Leaving the Activity resets partial sequences.

@@ -163,7 +163,8 @@ internal fun FavoritesBeaconScreen(
     onLaunchGame: (GameItem) -> Unit,
     onToggleFavorite: (GameItem) -> Unit,
     onLaunchAndroidApp: (InstalledApp) -> Unit,
-    onToggleAndroidFavorite: (InstalledApp) -> Unit
+    onToggleAndroidFavorite: (InstalledApp) -> Unit,
+    showFavoriteActions: Boolean = true
 ) {
     val context = LocalContext.current
     val lang = I18n.languageFor(context)
@@ -207,10 +208,14 @@ internal fun FavoritesBeaconScreen(
     }
     val selected = entries.firstOrNull { it.key == selectedKey } ?: entries.firstOrNull()
     PublishFavoriteLaunchAction(selected, onLaunchSelectedChange, onLaunchGame, onLaunchAndroidApp)
-    PublishFavoriteToggleAction(selected, onToggleSelectedChange, onToggleFavorite, onToggleAndroidFavorite)
+    if (showFavoriteActions) {
+        PublishFavoriteToggleAction(selected, onToggleSelectedChange, onToggleFavorite, onToggleAndroidFavorite)
+    } else {
+        LaunchedEffect(Unit) { onToggleSelectedChange(null) }
+    }
     PublishFavoriteEditAction(selected, itemOverrides, onEditSelectedChange, onEdit)
-    LaunchedEffect(selected?.key, favorites, lang) {
-        onBottomBLabelChange(if (selected?.key in favorites) I18n.t(context, "launcher.bottom.unfavorite", "取消收藏") else I18n.t(context, "launcher.bottom.favorite", "收藏"))
+    LaunchedEffect(selected?.key, favorites, lang, showFavoriteActions) {
+        onBottomBLabelChange(if (!showFavoriteActions) "" else if (selected?.key in favorites) I18n.t(context, "launcher.bottom.unfavorite", "取消收藏") else I18n.t(context, "launcher.bottom.favorite", "收藏"))
     }
 
     val listState = rememberLazyListState()
@@ -262,6 +267,7 @@ internal fun FavoritesBeaconScreen(
                         FavoriteRow(
                             entry = entry,
                             favorite = entry.key in favorites,
+                            showFavoriteButton = showFavoriteActions,
                             selected = selected?.key == entry.key,
                             onFocus = { selectedKey = entry.key },
                             onClick = {
@@ -288,6 +294,7 @@ internal fun FavoritesBeaconScreen(
                         FavoriteGridCard(
                             entry = entry,
                             favorite = entry.key in favorites,
+                            showFavoriteButton = showFavoriteActions,
                             selected = selected?.key == entry.key,
                             itemOverrides = itemOverrides,
                             onFocus = { selectedKey = entry.key },
@@ -592,15 +599,17 @@ internal fun AndroidBeaconScreen(
     }
     val selected = visible.firstOrNull { it.packageName == selectedPackage } ?: visible.firstOrNull()
     PublishAndroidLaunchAction(selected, onLaunchSelectedChange, onLaunchAndroidApp)
-    if (onlyTagged) {
+    if (onlyTagged && hiddenSpace) {
+        LaunchedEffect(Unit) { onToggleSelectedChange(null) }
+    } else if (onlyTagged) {
         PublishAndroidFavoriteAction(selected, onToggleSelectedChange, onToggleAndroidFavorite)
     } else {
         PublishAndroidTagAction(selected, onToggleSelectedChange, onToggleAndroidTag)
     }
     PublishAndroidEditAction(selected, itemOverrides, onEditSelectedChange, onEdit)
-    LaunchedEffect(selected?.packageName, favorites, taggedApps, onlyTagged, lang) {
+    LaunchedEffect(selected?.packageName, favorites, taggedApps, onlyTagged, lang, hiddenSpace) {
         val key = selected?.let { "app:${it.packageName}" }
-        val label = if (onlyTagged) {
+        val label = if (onlyTagged && hiddenSpace) "" else if (onlyTagged) {
             if (key != null && key in favorites) I18n.t(context, "launcher.bottom.unfavorite", "取消收藏") else I18n.t(context, "launcher.bottom.favorite", "收藏")
         } else {
             if (hiddenSpace) I18n.t(context,
@@ -676,6 +685,7 @@ internal fun AndroidBeaconScreen(
                             tagged = key in taggedApps,
                             itemOverrides = itemOverrides,
                             showFavoriteButton = onlyTagged,
+                            showActionButton = !(hiddenSpace && onlyTagged),
                             onFocus = { selectedPackage = app.packageName },
                             onClick = { if (isSelected) onLaunchAndroidApp(app) else selectedPackage = app.packageName },
                             onLongClick = { onEdit(app.toEditTarget(itemOverrides, context)) },
@@ -698,6 +708,7 @@ internal fun AndroidBeaconScreen(
                             tagged = key in taggedApps,
                             itemOverrides = itemOverrides,
                             showFavoriteButton = onlyTagged,
+                            showActionButton = !(hiddenSpace && onlyTagged),
                             onFocus = { selectedPackage = app.packageName },
                             onClick = { if (isSelected) onLaunchAndroidApp(app) else selectedPackage = app.packageName },
                             onLongClick = { onEdit(app.toEditTarget(itemOverrides, context)) },
@@ -750,7 +761,7 @@ private fun PublishAndroidFavoriteAction(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FavoriteRow(entry: FavoriteEntry, favorite: Boolean, selected: Boolean, onFocus: () -> Unit, onClick: () -> Unit, onLongClick: () -> Unit, onToggle: () -> Unit) {
+private fun FavoriteRow(entry: FavoriteEntry, favorite: Boolean, selected: Boolean, onFocus: () -> Unit, onClick: () -> Unit, onLongClick: () -> Unit, onToggle: () -> Unit, showFavoriteButton: Boolean = true) {
     val containerColor by animateColorAsState(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f)
@@ -781,7 +792,7 @@ private fun FavoriteRow(entry: FavoriteEntry, favorite: Boolean, selected: Boole
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(entry.title, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (selected) FontWeight.Black else FontWeight.Medium)
-            HubIconButton(onClick = onToggle, modifier = Modifier.focusProperties { canFocus = false }) { HubIcon(if (favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder, contentDescription = I18n.t(LocalContext.current, if (favorite) "launcher.bottom.unfavorite" else "launcher.bottom.favorite", "Favorite")) }
+            if (showFavoriteButton) HubIconButton(onClick = onToggle, modifier = Modifier.focusProperties { canFocus = false }) { HubIcon(if (favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder, contentDescription = I18n.t(LocalContext.current, if (favorite) "launcher.bottom.unfavorite" else "launcher.bottom.favorite", "Favorite")) }
         }
     }
 }
@@ -846,7 +857,8 @@ private fun AndroidAppRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onToggleFavorite: () -> Unit,
-    onToggleTag: () -> Unit
+    onToggleTag: () -> Unit,
+    showActionButton: Boolean = true
 ) {
     val key = "app:${app.packageName}"
     val containerColor by animateColorAsState(
@@ -881,14 +893,14 @@ private fun AndroidAppRow(
             AppPreviewImage(app = app, overridePath = itemGridImagePath(itemOverrides, key), modifier = Modifier.size(34.dp))
             Spacer(Modifier.width(10.dp))
             Text(itemTitle(itemOverrides, key, app.label), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (selected) FontWeight.Black else FontWeight.Medium)
-            if (showFavoriteButton) {
+            if (showActionButton && showFavoriteButton) {
                 HubIconButton(onClick = onToggleFavorite, modifier = Modifier.focusProperties { canFocus = false }) {
                     HubIcon(
                         if (favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
                         contentDescription = I18n.t(LocalContext.current, "launcher.bottom.favorite", "收藏")
                     )
                 }
-            } else {
+            } else if (showActionButton) {
                 HubIconButton(onClick = onToggleTag, modifier = Modifier.focusProperties { canFocus = false }) {
                     HubIcon(
                         if (tagged) Icons.Rounded.SportsEsports else Icons.Outlined.SportsEsports,
@@ -981,7 +993,8 @@ private fun FavoriteGridCard(
     onFocus: () -> Unit,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
-    onToggle: () -> Unit
+    onToggle: () -> Unit,
+    showFavoriteButton: Boolean = true
 ) {
     LauncherGridCard(
         title = entry.title,
@@ -1011,7 +1024,7 @@ private fun FavoriteGridCard(
             }
         },
         action = {
-            HubIconButton(
+            if (showFavoriteButton) HubIconButton(
                 onClick = onToggle,
                 modifier = Modifier.size(34.dp).focusProperties { canFocus = false }
             ) {
@@ -1077,7 +1090,8 @@ private fun AndroidAppGridCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onToggleFavorite: () -> Unit,
-    onToggleTag: () -> Unit
+    onToggleTag: () -> Unit,
+    showActionButton: Boolean = true
 ) {
     val context = LocalContext.current
     val key = "app:${app.packageName}"
@@ -1099,7 +1113,7 @@ private fun AndroidAppGridCard(
             )
         },
         action = {
-            HubIconButton(
+            if (showActionButton) HubIconButton(
                 onClick = if (showFavoriteButton) onToggleFavorite else onToggleTag,
                 modifier = Modifier.size(34.dp).focusProperties { canFocus = false }
             ) {

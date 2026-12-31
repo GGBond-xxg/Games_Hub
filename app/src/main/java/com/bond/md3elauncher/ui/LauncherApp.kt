@@ -154,7 +154,7 @@ fun LauncherApp(
     var editTarget by remember { mutableStateOf<EditTarget?>(null) }
     var editCenterText by remember { mutableStateOf("") }
     var controllerShortcutCaptureHandler by remember { mutableStateOf<((AndroidKeyEvent) -> Boolean)?>(null) }
-    val visibleTabs = remember(games, tabOrder, tab) {
+    val visibleTabs = remember(games, tabOrder, tab, hiddenSpace) {
         val orderedMiddle = normalizedTabOrder(tabOrder).filter { candidate ->
             when (candidate) {
                 BeaconTab.NS -> games.any { it.platformId == PlatformKind.SWITCH.name } || tab == BeaconTab.NS
@@ -174,7 +174,8 @@ fun LauncherApp(
                 else -> false
             }
         }
-        (listOf(BeaconTab.NOW, BeaconTab.RECENT) + orderedMiddle).distinct()
+        if (hiddenSpace) listOf(BeaconTab.RECENT, BeaconTab.ANDROID)
+        else (listOf(BeaconTab.NOW, BeaconTab.RECENT) + orderedMiddle).distinct()
     }
 
     val gamepadScope = rememberCoroutineScope()
@@ -357,7 +358,8 @@ fun LauncherApp(
                 moveSelectionDown = null
                 bottomBLabel = estimatedBottomBLabel(tab)
             }
-            tab != BeaconTab.NOW -> selectTab(BeaconTab.NOW)
+            tab != (if (hiddenSpace) BeaconTab.ANDROID else BeaconTab.NOW) ->
+                selectTab(if (hiddenSpace) BeaconTab.ANDROID else BeaconTab.NOW)
             !isDefaultHome -> onExitApp()
             else -> Unit
         }
@@ -380,10 +382,13 @@ fun LauncherApp(
 
     val isBackPage = appPickerPlatform != null || editTarget != null || setupPlatform != null || (tab == BeaconTab.SETTINGS && !showAllApps)
     val hiddenEmpty = hiddenSpace && tab == BeaconTab.ANDROID && !showAllApps && installedApps.isEmpty()
+    val hiddenLibrary = hiddenSpace && !isBackPage && !showAllApps
     val bottomBAction: (() -> Unit)? = if (hiddenEmpty && !isBackPage) {
         { openAndroidApps() }
     } else if (isBackPage) {
         { goBackOneStep() }
+    } else if (hiddenLibrary) {
+        null
     } else {
         { bottomBSelected?.invoke() }
     }
@@ -522,6 +527,8 @@ fun LauncherApp(
                     onPrevious = ::activatePrevious,
                     onNext = { selectTab(nextTab(if (tab in visibleTabs) tab else BeaconTab.NOW, visibleTabs)) },
                     onReturnToMain = if (hiddenSpace) onReturnToMain else null,
+                    onOpenHiddenGames = if (hiddenSpace && (isBackPage || showAllApps))
+                        ({ selectTab(BeaconTab.ANDROID) }) else null,
                     beforeStatus = if (hiddenSpace) ({
                         HiddenSpaceAddAction(onManage = ::openAndroidApps)
                     }) else if (showAllApps && appPickerPlatform == null && editTarget == null && setupPlatform == null) ({
@@ -651,7 +658,8 @@ fun LauncherApp(
                                 onLaunchGame = onLaunchGame,
                                 onToggleFavorite = onToggleFavorite,
                                 onLaunchAndroidApp = onLaunchAndroidApp,
-                                onToggleAndroidFavorite = onToggleAndroidFavorite
+                                onToggleAndroidFavorite = onToggleAndroidFavorite,
+                                showFavoriteActions = !hiddenSpace
                             )
 
                             BeaconTab.NS -> PlatformBeaconScreen(

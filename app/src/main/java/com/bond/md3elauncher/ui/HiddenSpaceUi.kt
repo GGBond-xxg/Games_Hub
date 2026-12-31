@@ -29,7 +29,7 @@ import com.bond.md3elauncher.i18n.I18n
 internal fun HiddenSpaceAddAction(onManage: () -> Unit) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
-    Box(Modifier.size(34.dp).clip(CircleShape)
+    Box(Modifier.size(launcherHeaderIconSize()).clip(CircleShape)
         .styleSurface(CircleShape, colors.surfaceVariant.copy(alpha = 0.22f))
         .border(1.dp, colors.outline.copy(alpha = 0.70f), CircleShape)
         .semantics { contentDescription = I18n.t(context, "space.hidden.manage", "Manage hidden apps") }

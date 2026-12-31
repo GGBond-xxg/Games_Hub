@@ -34,6 +34,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.ViewList
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -85,11 +86,12 @@ internal fun BeaconTopBar(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     beforeStatus: (@Composable () -> Unit)? = null,
-    onReturnToMain: (() -> Unit)? = null
+    onReturnToMain: (() -> Unit)? = null,
+    onOpenHiddenGames: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val miuix = LocalThemePreferences.current.style == ThemeStyle.MIUIX
-    val brandSize = if (miuix) GlassTabRowDefaults.Height else 34.dp
+    val brandSize = launcherHeaderIconSize()
     if (onReturnToMain != null) {
         Row(Modifier.fillMaxWidth().height(if (miuix) 56.dp else 44.dp)
             .padding(horizontal = if (miuix) 16.dp else 20.dp),
@@ -100,9 +102,12 @@ internal fun BeaconTopBar(
             Box(Modifier.size(brandSize).clip(shape)
                 .styleSurface(shape, MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f))
                 .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.70f), shape)
-                .semantics { contentDescription = I18n.t(context, "space.hidden.exit", "Return to main space") }
-                .clickable(role = Role.Button, onClick = onReturnToMain), contentAlignment = Alignment.Center) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, Modifier.size(22.dp))
+                .semantics { contentDescription = if (onOpenHiddenGames != null)
+                    I18n.t(context, "space.hidden.games", "Hidden games")
+                    else I18n.t(context, "space.hidden.exit", "Return to main space") }
+                .clickable(role = Role.Button, onClick = onOpenHiddenGames ?: onReturnToMain), contentAlignment = Alignment.Center) {
+                Icon(if (onOpenHiddenGames != null) Icons.Rounded.SportsEsports else Icons.AutoMirrored.Rounded.ArrowBack,
+                    null, Modifier.size(22.dp))
             }
             beforeStatus?.invoke()
             Spacer(Modifier.weight(1f))
@@ -176,6 +181,10 @@ internal fun BeaconTopBar(
         StatusCluster(onNext = onNext)
     }
 }
+
+@Composable
+internal fun launcherHeaderIconSize(): Dp =
+    if (LocalThemePreferences.current.style == ThemeStyle.MIUIX) GlassTabRowDefaults.Height else 34.dp
 
 @Composable
 private fun BrandPreviousButton(size: Dp, inactive: Boolean = false, onClick: () -> Unit) {

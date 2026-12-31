@@ -657,5 +657,6 @@
   "space.hidden.add_apps": "Add apps",
   "space.hidden.add": "Hide",
   "space.hidden.remove": "Restore",
-  "space.hidden.exit": "Return to main space"
+  "space.hidden.exit": "Return to main space",
+  "space.hidden.games": "Hidden games"
 }

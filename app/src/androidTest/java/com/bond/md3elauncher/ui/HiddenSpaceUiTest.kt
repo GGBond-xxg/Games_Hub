@@ -35,7 +35,12 @@ class HiddenSpaceUiTest(private val style: ThemeStyle) {
     private fun t(key: String) = I18n.t(compose.activity, key, key)
     private fun logo() = compose.onNodeWithContentDescription(t("launcher.navigation.previous_tab"))
     private fun switchByLogo() {
-        if (hidden) compose.onNodeWithContentDescription(t("space.hidden.exit")).performClick()
+        if (hidden) {
+            if (compose.onAllNodesWithContentDescription(t("space.hidden.games")).fetchSemanticsNodes().isNotEmpty()) {
+                compose.onNodeWithContentDescription(t("space.hidden.games")).performClick()
+            }
+            compose.onNodeWithContentDescription(t("space.hidden.exit")).performClick()
+        }
         else repeat(5) { logo().performClick() }
         compose.waitForIdle()
     }
@@ -99,7 +104,7 @@ class HiddenSpaceUiTest(private val style: ThemeStyle) {
         compose.onNodeWithText("Secret Game").assertExists()
         compose.onNodeWithText("Shared ROM").assertDoesNotExist()
         compose.onNodeWithText("Public Game").assertDoesNotExist()
-        repeat(2) { compose.onNodeWithText("R1").performClick() }
+        compose.onNodeWithText("R1").performClick()
         compose.onNodeWithText("Secret Game").assertExists()
         compose.onNodeWithText("Public Game").assertDoesNotExist()
         compose.onNodeWithText("Shared ROM").assertDoesNotExist()
@@ -157,6 +162,8 @@ class HiddenSpaceUiTest(private val style: ThemeStyle) {
         assertTrue(logoBounds.right <= backBounds.left)
         assertTrue(backBounds.right <= addBounds.left)
         assertTrue(addBounds.right < statusBounds.left)
+        assertEquals(backBounds.width, addBounds.width, 1f)
+        assertEquals(logoBounds.height, addBounds.height, 1f)
         compose.onRoot().captureToImage().asAndroidBitmap().let { bitmap ->
             java.io.File(compose.activity.externalCacheDir, "qa-hidden-empty-$style-${bitmap.width}.png")
                 .outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
@@ -175,16 +182,46 @@ class HiddenSpaceUiTest(private val style: ThemeStyle) {
         compose.runOnIdle { assertEquals(LauncherLayoutMode.GRID, layout) }
     }
 
-    @Test fun hiddenAppsKeepLaunchFavoriteAndReorderActions() {
+    @Test fun hiddenAppsKeepLaunchAndReorderWithoutFavorites() {
         hidden = true
         membership = setOf("app:qa.public", "app:qa.secret")
         show()
         compose.onNodeWithText("A").performClick()
         compose.runOnIdle { assertEquals("qa.public", launched) }
-        compose.onNodeWithText("B").performClick()
-        compose.runOnIdle { assertFalse("app:qa.public" in favorites) }
+        compose.onNodeWithText("B").assertDoesNotExist()
+        compose.onAllNodesWithContentDescription(t("launcher.bottom.favorite")).assertCountEquals(0)
+        compose.runOnIdle { assertTrue("app:qa.public" in favorites) }
+        compose.onNodeWithText("R1").performClick()
+        compose.onNodeWithText("B").assertDoesNotExist()
+        compose.onAllNodesWithContentDescription(t("launcher.bottom.favorite")).assertCountEquals(0)
+        compose.onNodeWithContentDescription(t("space.hidden.exit")).assertIsDisplayed()
+        compose.onNodeWithText("R1").performClick()
         compose.onNodeWithText("R3").performClick()
         compose.runOnIdle { assertEquals(listOf("app:qa.secret", "app:qa.public"), savedOrder) }
+        compose.runOnIdle { layout = LauncherLayoutMode.GRID }
+        compose.onAllNodesWithContentDescription(t("launcher.bottom.favorite")).assertCountEquals(0)
+        compose.onNodeWithText("R1").performClick()
+        compose.onAllNodesWithContentDescription(t("launcher.bottom.favorite")).assertCountEquals(0)
+    }
+
+    @Test fun hiddenGamesButtonReturnsFromSettingsManagementAndEditor() {
+        hidden = true
+        show()
+        compose.onNodeWithText(t("launcher.bottom.settings")).performClick()
+        compose.onNodeWithContentDescription(t("space.hidden.exit")).assertDoesNotExist()
+        compose.onNodeWithContentDescription(t("space.hidden.games")).performClick()
+        compose.onNodeWithText("Secret Game").assertIsDisplayed()
+        compose.runOnIdle { assertTrue(hidden) }
+        compose.onNodeWithContentDescription(t("space.hidden.manage")).performClick()
+        compose.onNodeWithContentDescription(t("space.hidden.games")).performClick()
+        compose.onNodeWithText("Public Game").assertDoesNotExist()
+        compose.onNodeWithText("Secret Game").assertIsDisplayed()
+        compose.onNodeWithText("Secret Game").performTouchInput { longClick() }
+        compose.onNodeWithContentDescription(t("space.hidden.games")).performClick()
+        compose.onNodeWithText("Secret Game").assertIsDisplayed()
+        compose.runOnIdle { assertTrue(hidden) }
+        compose.onNodeWithContentDescription(t("space.hidden.exit")).performClick()
+        compose.runOnIdle { assertFalse(hidden) }
     }
 
     companion object {

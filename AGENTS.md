@@ -10,7 +10,7 @@ Before editing code:
 4. Read `docs/I18N.md` for any user-visible UI change.
 5. Do not load old version history unless the task requires it.
 
-Current release is `1.4.0` (`versionCode = 142`).
+Current release is `1.4.1` (`versionCode = 143`).
 
 ## Build and checks
 
