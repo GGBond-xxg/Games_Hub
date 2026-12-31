@@ -23,6 +23,7 @@ import com.bond.md3elauncher.i18n.I18n
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -72,6 +73,10 @@ class MainActivity : ComponentActivity() {
     private var recent by mutableStateOf<List<String>>(emptyList())
     private var installedApps by mutableStateOf<List<InstalledApp>>(emptyList())
     private var androidGames by mutableStateOf<Set<String>>(emptySet())
+    private var hiddenAndroidGames by mutableStateOf<Set<String>>(emptySet())
+    private var hiddenSpace by mutableStateOf(false)
+    private val spaceSwitch = com.bond.md3elauncher.ui.SpaceSwitchSequence()
+    private var previousTabAction: (() -> Unit)? = null
     private var batchState by mutableStateOf(com.bond.md3elauncher.system.BatchScrapeState())
     private var batchJob: kotlinx.coroutines.Job? = null
     private var itemOverrides by mutableStateOf<Map<String, ItemOverride>>(emptyMap())
@@ -146,6 +151,7 @@ class MainActivity : ComponentActivity() {
         itemOverrides = store.loadItemOverrides()
         installedApps = androidApps.loadLaunchableApps()
         androidGames = store.loadAndroidGames()
+        hiddenAndroidGames = store.loadHiddenAndroidGames()
         showHomePrompt = store.shouldShowHomePrompt()
         isDefaultHome = isDefaultHomeLauncher()
 
@@ -160,16 +166,30 @@ class MainActivity : ComponentActivity() {
                 onSetGlass = { glassSettings = it.clamped(); store.saveGlassSettings(it) },
                 backgroundMotion = backgroundMotion,
                 onSetBackgroundMotion = { backgroundMotion = it; store.saveBackgroundMotion(it) }) {
+                val space = com.bond.md3elauncher.data.AndroidSpace(hiddenAndroidGames, hiddenSpace)
+                key(hiddenSpace) {
                 LauncherApp(
+                    hiddenSpace = hiddenSpace,
+                    availableApps = space.availableApps(installedApps),
+                    onReturnToMain = {
+                        spaceSwitch.reset()
+                        hiddenSpace = false
+                    },
+                    onPreviousActivation = {
+                        val switched = spaceSwitch.press(android.os.SystemClock.elapsedRealtime())
+                        if (switched) hiddenSpace = !hiddenSpace
+                        switched
+                    },
+                    onRegisterPreviousAction = { previousTabAction = it },
                     platforms = platforms,
                     requestedPlatformId = requestedPlatformId,
                     onPlatformRequestHandled = { requestedPlatformId = null },
-                    games = games,
+                    games = if (hiddenSpace) emptyList() else games,
                     favorites = favorites,
                     recentIds = recent,
-                    installedApps = installedApps,
+                    installedApps = space.libraryApps(installedApps),
                     itemOverrides = itemOverrides,
-                    androidGames = androidGames,
+                    androidGames = space.taggedKeys(androidGames),
                     landscapeMode = landscapeMode,
                     launcherLayoutMode = launcherLayoutMode,
                     themeMode = themeMode,
@@ -178,10 +198,11 @@ class MainActivity : ComponentActivity() {
                     safeMargins = safeMargins,
                     scraperSettings = scraperSettings,
                     tabOrder = tabOrder,
-                    itemOrders = itemOrders,
+                    itemOrders = if (hiddenSpace) itemOrders.filterKeys { it.startsWith("hidden:") }
+                        .mapKeys { it.key.removePrefix("hidden:") } else itemOrders.filterKeys { !it.startsWith("hidden:") },
                     languageMode = languageMode,
                     isScanning = isScanning,
-                    showHomePrompt = showHomePrompt,
+                    showHomePrompt = showHomePrompt && !hiddenSpace,
                     onPickFolder = { platform ->
                         pendingFolderPlatformId = platform.id
                         folderPicker.launch(null)
@@ -269,10 +290,23 @@ class MainActivity : ComponentActivity() {
                         store.setFavorite(key, key !in favorites)
                         favorites = store.loadFavorites()
                     },
+                    onDetectAndroidGames = {
+                        val refreshed = withContext(Dispatchers.IO) { androidApps.loadLaunchableApps() }
+                        installedApps = refreshed
+                        com.bond.md3elauncher.data.AndroidSpace(hiddenAndroidGames, hiddenSpace).availableApps(refreshed)
+                    },
+                    onAddAndroidGames = { apps ->
+                        val keys = apps.map { "app:${it.packageName}" }.toSet()
+                        if (hiddenSpace) store.addHiddenAndroidGames(keys) else store.addAndroidGames(keys - hiddenAndroidGames)
+                        androidGames = store.loadAndroidGames()
+                        hiddenAndroidGames = store.loadHiddenAndroidGames()
+                    },
                     onToggleAndroidGame = { app ->
                         val key = "app:${app.packageName}"
-                        store.setAndroidGame(key, key !in androidGames)
+                        if (hiddenSpace) store.setHiddenAndroidGame(key, key !in hiddenAndroidGames)
+                        else if (key !in hiddenAndroidGames) store.setAndroidGame(key, key !in androidGames)
                         androidGames = store.loadAndroidGames()
+                        hiddenAndroidGames = store.loadHiddenAndroidGames()
                     },
                     batchState = batchState,
                     onStartBatch = ::startBatchScrape,
@@ -344,7 +378,7 @@ class MainActivity : ComponentActivity() {
                         store.saveTabOrder(order)
                     },
                     onSaveItemOrder = { scope, order ->
-                        store.saveItemOrder(scope, order)
+                        store.saveItemOrder(if (hiddenSpace) "hidden:$scope" else scope, order)
                         itemOrders = store.loadItemOrders()
                     },
                     onSetLanguageMode = { mode ->
@@ -359,6 +393,7 @@ class MainActivity : ComponentActivity() {
                         showHomePrompt = false
                     }
                 )
+                }
             }
         }
 
@@ -544,6 +579,21 @@ class MainActivity : ComponentActivity() {
             putExtra(InternalFcActivity.EXTRA_CORE_FILE_NAME, InternalFcActivity.MAME2003_PLUS_CORE_FILE_NAME)
         }
         startActivity(intent)
+    }
+
+    override fun onPause() {
+        spaceSwitch.reset()
+        super.onPause()
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.keyCode == android.view.KeyEvent.KEYCODE_BUTTON_L1) {
+            previousTabAction?.let { previous ->
+                if (event.action == android.view.KeyEvent.ACTION_UP && !event.isCanceled) previous()
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onResume() {

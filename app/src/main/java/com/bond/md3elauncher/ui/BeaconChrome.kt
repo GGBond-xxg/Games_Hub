@@ -30,6 +30,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.ViewList
 import androidx.compose.material.icons.rounded.Star
@@ -52,6 +53,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -81,14 +83,38 @@ internal fun BeaconTopBar(
     selected: BeaconTab,
     onSelect: (BeaconTab) -> Unit,
     onPrevious: () -> Unit,
-    onNext: () -> Unit
+    onNext: () -> Unit,
+    beforeStatus: (@Composable () -> Unit)? = null,
+    onReturnToMain: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val miuix = LocalThemePreferences.current.style == ThemeStyle.MIUIX
+    val brandSize = if (miuix) GlassTabRowDefaults.Height else 34.dp
+    if (onReturnToMain != null) {
+        Row(Modifier.fillMaxWidth().height(if (miuix) 56.dp else 44.dp)
+            .padding(horizontal = if (miuix) 16.dp else 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BrandPreviousButton(brandSize, inactive = true, onClick = {})
+            val shape = CircleShape
+            Box(Modifier.size(brandSize).clip(shape)
+                .styleSurface(shape, MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f))
+                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.70f), shape)
+                .semantics { contentDescription = I18n.t(context, "space.hidden.exit", "Return to main space") }
+                .clickable(role = Role.Button, onClick = onReturnToMain), contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, Modifier.size(22.dp))
+            }
+            beforeStatus?.invoke()
+            Spacer(Modifier.weight(1f))
+            StatusCluster(onNext = onNext)
+        }
+        return
+    }
     if (LocalThemePreferences.current.style == com.bond.md3elauncher.data.ThemeStyle.MIUIX) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BrandPreviousButton(40.dp, onClick = onPrevious)
+            BrandPreviousButton(brandSize, onClick = onPrevious)
             // The stock text-only tab row cannot host the circular favorites icon.
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(vertical = 8.dp).selectableGroup(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -104,6 +130,7 @@ internal fun BeaconTopBar(
                     }
                 }
             }
+            beforeStatus?.invoke()
             StatusCluster(onNext = onNext)
         }
         return
@@ -116,7 +143,7 @@ internal fun BeaconTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        BrandPreviousButton(34.dp, onClick = onPrevious)
+        BrandPreviousButton(brandSize, onClick = onPrevious)
 
         Row(
             modifier = Modifier
@@ -145,22 +172,23 @@ internal fun BeaconTopBar(
             }
         }
 
+        beforeStatus?.invoke()
         StatusCluster(onNext = onNext)
     }
 }
 
 @Composable
-private fun BrandPreviousButton(size: Dp, onClick: () -> Unit) {
+private fun BrandPreviousButton(size: Dp, inactive: Boolean = false, onClick: () -> Unit) {
     val m3 = LocalThemePreferences.current.style == ThemeStyle.M3
-    val description = I18n.t(LocalContext.current, "launcher.navigation.previous_tab", "上一个分类（L1）")
+    val description = if (inactive) LocalContext.current.getString(R.string.app_name)
+        else I18n.t(LocalContext.current, "launcher.navigation.previous_tab", "上一个分类（L1）")
     Image(
         painter = painterResource(if (m3) R.drawable.ic_gamehub_brand_monochrome else R.drawable.ic_gamehub_brand),
         contentDescription = description,
         colorFilter = if (m3) ColorFilter.tint(MaterialTheme.colorScheme.primary) else null,
-        modifier = Modifier.size(size)
+        modifier = Modifier.size(size).testTag("launcher.logo")
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(size / 16)
     )
 }
 
@@ -265,6 +293,7 @@ private fun StatusCluster(onNext: () -> Unit) {
     }
 
     Row(
+        modifier = Modifier.testTag("launcher.status"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {

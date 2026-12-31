@@ -17,6 +17,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -83,6 +84,8 @@ fun LauncherApp(
     onToggleFavorite: (GameItem) -> Unit,
     onToggleAndroidFavorite: (InstalledApp) -> Unit,
     onToggleAndroidGame: (InstalledApp) -> Unit,
+    onAddAndroidGames: (List<InstalledApp>) -> Unit,
+    onDetectAndroidGames: suspend () -> List<InstalledApp>,
     onSaveMetadata: (String, com.bond.md3elauncher.data.GameMetadata) -> Unit,
     batchState: com.bond.md3elauncher.system.BatchScrapeState,
     onStartBatch: (PlatformConfig) -> Unit,
@@ -110,7 +113,12 @@ fun LauncherApp(
     onExitApp: () -> Unit,
     onDismissHomePrompt: () -> Unit,
     requestedPlatformId: String? = null,
-    onPlatformRequestHandled: () -> Unit = {}
+    onPlatformRequestHandled: () -> Unit = {},
+    hiddenSpace: Boolean = false,
+    availableApps: List<InstalledApp> = installedApps,
+    onPreviousActivation: () -> Boolean = { false },
+    onRegisterPreviousAction: ((() -> Unit)?) -> Unit = {},
+    onReturnToMain: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val lang = I18n.languageFor(context)
@@ -120,7 +128,7 @@ fun LauncherApp(
     val removeAddText = I18n.t(context, "launcher.bottom.remove_add", "取消添加")
     val backText = I18n.t(context, "common.back", "返回")
 
-    var tabName by rememberSaveable { mutableStateOf(BeaconTab.NOW.name) }
+    var tabName by rememberSaveable { mutableStateOf(if (hiddenSpace) BeaconTab.ANDROID.name else BeaconTab.NOW.name) }
     val tab = BeaconTab.valueOf(tabName)
     var setupPlatformId by rememberSaveable { mutableStateOf<String?>(null) }
     val setupPlatform = platforms.firstOrNull { it.id == setupPlatformId }
@@ -292,9 +300,11 @@ fun LauncherApp(
     }
 
     fun estimatedAndroidAddLabel(): String {
-        val first = installedApps.firstOrNull()
+        val first = availableApps.firstOrNull()
         val key = first?.let { "app:${it.packageName}" }
-        return if (key != null && key in androidGames) removeAddText else addText
+        return if (hiddenSpace) {
+            I18n.t(context, if (key != null && key in androidGames) "space.hidden.remove" else "space.hidden.add", "")
+        } else if (key != null && key in androidGames) removeAddText else addText
     }
 
     fun selectTab(next: BeaconTab) {
@@ -316,6 +326,22 @@ fun LauncherApp(
     fun publishLaunchSelected(action: (() -> Unit)?) {
         launchSelected = action
         launchSelectedTabName = tabName
+    }
+
+    fun openAndroidApps() {
+        appPickerPlatform = null
+        showAllApps = true
+        searchQuery = ""
+        showSearchDialog = false
+        launchSelected = null
+        bottomBSelected = null
+        editSelected = null
+        cancelPrimaryPress()
+        moveSelectionUp = null
+        moveSelectionDown = null
+        bottomBLabel = estimatedAndroidAddLabel()
+        editTarget = null
+        onRefreshInstalledApps()
     }
 
     fun goBackOneStep() {
@@ -353,12 +379,16 @@ fun LauncherApp(
     }
 
     val isBackPage = appPickerPlatform != null || editTarget != null || setupPlatform != null || (tab == BeaconTab.SETTINGS && !showAllApps)
-    val bottomBAction: (() -> Unit)? = if (isBackPage) {
+    val hiddenEmpty = hiddenSpace && tab == BeaconTab.ANDROID && !showAllApps && installedApps.isEmpty()
+    val bottomBAction: (() -> Unit)? = if (hiddenEmpty && !isBackPage) {
+        { openAndroidApps() }
+    } else if (isBackPage) {
         { goBackOneStep() }
     } else {
         { bottomBSelected?.invoke() }
     }
-    val bottomBDisplayLabel = if (isBackPage) backText else bottomBLabel
+    val bottomBDisplayLabel = if (isBackPage) backText
+        else if (hiddenEmpty) I18n.t(context, "space.hidden.add_apps", "Add apps") else bottomBLabel
     val bottomSearchAction: (() -> Unit)? = if (isBackPage) null else ({ showSearchDialog = true })
 
     fun setMoveSelectionActions(up: (() -> Unit)?, down: (() -> Unit)?) {
@@ -369,8 +399,8 @@ fun LauncherApp(
 
 
     LaunchedEffect(lang, tab, favorites, androidGames, games, installedApps, showAllApps, isBackPage) {
-        if (!isBackPage) {
-            bottomBLabel = if (showAllApps && tab == BeaconTab.ANDROID) {
+        if (!isBackPage && bottomBSelected == null) {
+            bottomBLabel = if (showAllApps) {
                 estimatedAndroidAddLabel()
             } else {
                 estimatedBottomBLabel(tab)
@@ -389,10 +419,26 @@ fun LauncherApp(
         }
     }
 
+    fun activatePrevious() {
+        if (hiddenSpace) return
+        cancelPrimaryPress()
+        if (!onPreviousActivation()) {
+            selectTab(previousTab(if (tab in visibleTabs) tab else BeaconTab.NOW, visibleTabs))
+        }
+    }
+
+    val currentPreviousAction by rememberUpdatedState<() -> Unit> { activatePrevious() }
+    DisposableEffect(controllerShortcutCaptureHandler, showSearchDialog) {
+        // Activity-level routing also works when a settings page has no focused Compose child.
+        // Hand binding dialogs and text entry back to their existing key handlers.
+        onRegisterPreviousAction(if (controllerShortcutCaptureHandler != null || showSearchDialog) null else ({ currentPreviousAction() }))
+        onDispose { onRegisterPreviousAction(null) }
+    }
+
     fun handleGamepadShortcut(key: Key): Boolean {
         return when (key) {
             Key.ButtonL1 -> {
-                selectTab(previousTab(if (tab in visibleTabs) tab else BeaconTab.NOW, visibleTabs))
+                activatePrevious()
                 true
             }
             Key.ButtonR1 -> {
@@ -449,6 +495,10 @@ fun LauncherApp(
                             bottomBAction?.invoke()
                             bottomBAction != null
                         }
+                        event.key == Key.ButtonL1 -> {
+                            activatePrevious()
+                            true
+                        }
                         selectionPage -> handleGamepadShortcut(event.key)
                         else -> false
                     }
@@ -469,8 +519,18 @@ fun LauncherApp(
                     tabs = visibleTabs,
                     selected = tab,
                     onSelect = { selectTab(it) },
-                    onPrevious = { selectTab(previousTab(if (tab in visibleTabs) tab else BeaconTab.NOW, visibleTabs)) },
-                    onNext = { selectTab(nextTab(if (tab in visibleTabs) tab else BeaconTab.NOW, visibleTabs)) }
+                    onPrevious = ::activatePrevious,
+                    onNext = { selectTab(nextTab(if (tab in visibleTabs) tab else BeaconTab.NOW, visibleTabs)) },
+                    onReturnToMain = if (hiddenSpace) onReturnToMain else null,
+                    beforeStatus = if (hiddenSpace) ({
+                        HiddenSpaceAddAction(onManage = ::openAndroidApps)
+                    }) else if (showAllApps && appPickerPlatform == null && editTarget == null && setupPlatform == null) ({
+                        AndroidGameDetectionAction(
+                            taggedApps = androidGames,
+                            onScan = onDetectAndroidGames,
+                            onAdd = onAddAndroidGames
+                        )
+                    }) else null
                 )
 
                 Box(Modifier.weight(1f)) {
@@ -478,7 +538,7 @@ fun LauncherApp(
                     if (pickerPlatform != null) {
                         AppPickerPage(
                             platform = pickerPlatform,
-                            apps = installedApps,
+                            apps = availableApps,
                             onBack = { appPickerPlatform = null },
                             onRefresh = onRefreshInstalledApps,
                             onSelect = { app ->
@@ -524,26 +584,31 @@ fun LauncherApp(
                             onCancelBatch = onCancelBatch
                         )
                     } else if (showAllApps) {
-                        AndroidBeaconScreen(
-                            apps = installedApps,
-                            favorites = favorites,
-                            taggedApps = androidGames,
-                            itemOverrides = itemOverrides,
-                            query = searchQuery,
-                            layoutMode = launcherLayoutMode,
-                            itemOrder = itemOrders["android_all"].orEmpty(),
-                            onSaveItemOrder = { order -> onSaveItemOrder("android_all", order) },
-                            onLaunchSelectedChange = { publishLaunchSelected(it) },
-                            onToggleSelectedChange = { bottomBSelected = it },
-                            onEditSelectedChange = { editSelected = it },
-                            onBottomBLabelChange = { bottomBLabel = it },
-                            onMoveSelectionActionsChange = { up, down -> setMoveSelectionActions(up, down) },
-                            onEdit = { editTarget = it },
-                            onLaunchAndroidApp = onLaunchAndroidApp,
-                            onToggleAndroidFavorite = onToggleAndroidFavorite,
-                            onToggleAndroidTag = onToggleAndroidGame,
-                            onlyTagged = false
-                        )
+                        Column(Modifier.fillMaxSize()) {
+                            Box(Modifier.weight(1f)) {
+                                AndroidBeaconScreen(
+                                    apps = availableApps,
+                                    favorites = favorites,
+                                    taggedApps = androidGames,
+                                    itemOverrides = itemOverrides,
+                                    query = searchQuery,
+                                    layoutMode = launcherLayoutMode,
+                                    itemOrder = itemOrders["android_all"].orEmpty(),
+                                    onSaveItemOrder = { order -> onSaveItemOrder("android_all", order) },
+                                    onLaunchSelectedChange = { publishLaunchSelected(it) },
+                                    onToggleSelectedChange = { bottomBSelected = it },
+                                    onEditSelectedChange = { editSelected = it },
+                                    onBottomBLabelChange = { bottomBLabel = it },
+                                    onMoveSelectionActionsChange = { up, down -> setMoveSelectionActions(up, down) },
+                                    onEdit = { editTarget = it },
+                                    onLaunchAndroidApp = onLaunchAndroidApp,
+                                    onToggleAndroidFavorite = onToggleAndroidFavorite,
+                                    onToggleAndroidTag = onToggleAndroidGame,
+                                    hiddenSpace = hiddenSpace,
+                                    onlyTagged = false
+                                )
+                            }
+                        }
                     } else {
                         when (tab) {
                             BeaconTab.NOW -> FavoritesBeaconScreen(
@@ -831,12 +896,14 @@ fun LauncherApp(
                                 onLaunchAndroidApp = onLaunchAndroidApp,
                                 onToggleAndroidFavorite = onToggleAndroidFavorite,
                                 onToggleAndroidTag = onToggleAndroidGame,
+                                hiddenSpace = hiddenSpace,
+                                onManageApps = ::openAndroidApps,
                                 onlyTagged = true
                             )
 
                             BeaconTab.SETTINGS -> SettingsBeaconScreen(
                                 platforms = platforms,
-                                installedApps = installedApps,
+                                installedApps = availableApps,
                                 favorites = favorites,
                                 androidGames = androidGames,
                                 landscapeMode = landscapeMode,
@@ -849,21 +916,7 @@ fun LauncherApp(
                                 languageMode = languageMode,
                                 isScanning = isScanning,
                                 onOpenPlatform = { setupPlatformId = it.id },
-                                onOpenAndroid = {
-                                    appPickerPlatform = null
-                                    showAllApps = true
-                                    searchQuery = ""
-                                    showSearchDialog = false
-                                    launchSelected = null
-                                    bottomBSelected = null
-                                    editSelected = null
-                                    cancelPrimaryPress()
-                                    moveSelectionUp = null
-                                    moveSelectionDown = null
-                                    bottomBLabel = estimatedAndroidAddLabel()
-                                    editTarget = null
-                                    onRefreshInstalledApps()
-                                },
+                                onOpenAndroid = ::openAndroidApps,
                                 onOpenHomeSettings = onOpenHomeSettings,
                                 onRescanAll = onRescanAll,
                                 onSetLandscapeMode = onSetLandscapeMode,

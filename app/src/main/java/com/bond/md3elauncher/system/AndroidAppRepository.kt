@@ -60,9 +60,12 @@ class AndroidAppRepository(private val context: Context) {
         )
     }
 
+    @Suppress("DEPRECATION")
     private fun isGame(appInfo: ApplicationInfo?): Boolean {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            appInfo?.category == ApplicationInfo.CATEGORY_GAME
+        if (appInfo == null) return false
+        return (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            appInfo.category == ApplicationInfo.CATEGORY_GAME) ||
+            (appInfo.flags and ApplicationInfo.FLAG_IS_GAME != 0)
     }
 
     private fun isLikelyEmulator(label: String, packageName: String): Boolean {

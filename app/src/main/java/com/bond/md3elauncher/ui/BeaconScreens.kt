@@ -575,7 +575,9 @@ internal fun AndroidBeaconScreen(
     onLaunchAndroidApp: (InstalledApp) -> Unit,
     onToggleAndroidFavorite: (InstalledApp) -> Unit,
     onToggleAndroidTag: (InstalledApp) -> Unit,
-    onlyTagged: Boolean
+    onlyTagged: Boolean,
+    hiddenSpace: Boolean = false,
+    onManageApps: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val lang = I18n.languageFor(context)
@@ -601,7 +603,9 @@ internal fun AndroidBeaconScreen(
         val label = if (onlyTagged) {
             if (key != null && key in favorites) I18n.t(context, "launcher.bottom.unfavorite", "取消收藏") else I18n.t(context, "launcher.bottom.favorite", "收藏")
         } else {
-            if (key != null && key in taggedApps) I18n.t(context, "launcher.bottom.remove_add", "取消添加") else I18n.t(context, "launcher.bottom.add", "添加")
+            if (hiddenSpace) I18n.t(context,
+                if (key != null && key in taggedApps) "space.hidden.remove" else "space.hidden.add", "")
+            else if (key != null && key in taggedApps) I18n.t(context, "launcher.bottom.remove_add", "取消添加") else I18n.t(context, "launcher.bottom.add", "添加")
         }
         onBottomBLabelChange(label)
     }
@@ -641,7 +645,9 @@ internal fun AndroidBeaconScreen(
         )
     }
 
-    if (visible.isEmpty()) {
+    if (visible.isEmpty() && hiddenSpace && onlyTagged && query.isBlank()) {
+        HiddenSpaceEmptyState(onManageApps)
+    } else if (visible.isEmpty()) {
         EmptyBeaconState(
             title = if (query.isBlank()) {
                 if (onlyTagged) I18n.t(context, "launcher.empty.android.no_games", "还没有安卓游戏") else I18n.t(context, "launcher.empty.android.no_apps", "没有应用")

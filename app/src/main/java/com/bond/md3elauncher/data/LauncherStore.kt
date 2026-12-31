@@ -89,6 +89,25 @@ class LauncherStore(context: Context) {
         prefs.edit { putStringSet(KEY_ANDROID_GAMES, next) }
     }
 
+    fun addAndroidGames(keys: Set<String>) {
+        prefs.edit { putStringSet(KEY_ANDROID_GAMES, loadAndroidGames() + keys) }
+    }
+
+    fun loadHiddenAndroidGames(): Set<String> =
+        prefs.getStringSet(KEY_HIDDEN_ANDROID_GAMES, emptySet()).orEmpty().toSet()
+
+    fun setHiddenAndroidGame(key: String, enabled: Boolean) {
+        if (!key.startsWith("app:") || key.length <= 4) return
+        val next = loadHiddenAndroidGames().toMutableSet()
+        if (enabled) next.add(key) else next.remove(key)
+        prefs.edit { putStringSet(KEY_HIDDEN_ANDROID_GAMES, next) }
+    }
+
+    fun addHiddenAndroidGames(keys: Set<String>) {
+        val next = loadHiddenAndroidGames() + keys.filter { it.startsWith("app:") && it.length > 4 }
+        prefs.edit { putStringSet(KEY_HIDDEN_ANDROID_GAMES, next) }
+    }
+
     fun loadRecent(): List<String> {
         val raw = prefs.getString(KEY_RECENT, null) ?: return emptyList()
         return runCatching {
@@ -386,6 +405,7 @@ class LauncherStore(context: Context) {
         private const val KEY_ITEM_OVERRIDES = "item_overrides"
         private const val KEY_HOME_PROMPT_DONE = "home_prompt_done"
         private const val KEY_ANDROID_GAMES = "android_games"
+        private const val KEY_HIDDEN_ANDROID_GAMES = "hidden_android_games"
         private const val KEY_LANDSCAPE_MODE = "landscape_mode"
         private const val KEY_LAUNCHER_LAYOUT_MODE = "launcher_layout_mode"
         private const val KEY_THEME_MODE = "theme_mode"

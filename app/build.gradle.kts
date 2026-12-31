@@ -20,8 +20,8 @@ android {
         applicationId = "com.bond.md3elauncher"
         minSdk = 24
         targetSdk = 36
-        versionCode = 141
-        versionName = "1.3.11"
+        versionCode = 142
+        versionName = "1.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

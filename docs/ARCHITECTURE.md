@@ -113,6 +113,29 @@ Older data used one artwork path. Migration must copy that value into both curre
 
 ## Backups and scan safety
 
+### Android hidden space
+
+`data/AndroidSpace.kt` projects installed apps into separate library and management sources.
+Main-space library, recent/favorites, management, detection and emulator-picking sources exclude
+`hidden_android_games`. Hidden-space libraries contain only members; its management
+source offers all launchable apps so existing main-space apps can be moved in. Game detection
+is available only in the main space. Original
+`android_games` tags, favorites, recent IDs and artwork remain intact when membership changes.
+
+The hidden launcher has Android-only content and shares the same settings callbacks. ROMs
+remain in the main launcher. Android list orders use `hidden:` scopes while settings stay shared.
+Membership is persisted and included in typed backups; the active space is transient and a cold
+launch starts in the main space. A keyed launcher composition clears selections, search, dialogs
+and pending icon-detection jobs on a space switch.
+
+`ui/SpaceSwitchSequence.kt` counts five completed Logo/L1 activations with monotonic gaps of at
+most 1,000 ms in the main space. Single main-space activations retain previous-tab navigation.
+The hidden-space Logo/L1 handler is a no-op; its top Back action clears the sequence and returns
+directly to the main space. The hidden header omits platform tabs and the space label, groups
+Logo, circular Back and add icons on the left, and keeps status and R1 on the right. Activity-level L1 routing works
+without a focused Compose child and consumes hold repeats without counting them. Controller
+binding and text-entry handlers retain priority. Leaving the Activity resets partial sequences.
+
 ROM scans query document providers directly so unreadable, missing or still-loading directories fail instead of returning an empty replacement library. All-platform scans update only after every configured directory succeeds.
 
 Backups use a versioned `manifest.json` with typed preferences and allowlisted files. Restore validates into a cache staging directory before touching live data, rewrites local artwork paths, and retains replaced files for rollback if a handled write failure occurs. It replaces settings and merges file data, overwriting matching saves only. Document permissions must be re-granted on another device; changed document URIs are not automatically matched to old game IDs. Internal emulators must exit before either operation. The archive excludes ROMs, BIOS, scraper credentials and temporary cheat-restart snapshots.
